@@ -90,7 +90,8 @@ items:
   id: f016
   planted_ch: 4
   resolve_ch: 10
-  status: open
+  resolved_ch: 6
+  status: resolved
 - desc: 青玄赐予林风筑基丹，既是奖励也是枷锁，可能控制林风。
   id: f017
   planted_ch: 5
@@ -99,6 +100,11 @@ items:
 - desc: 青玄用玄天镜记录林风气息，意图掌控其每一步。
   id: f018
   planted_ch: 5
+  resolve_ch: 10
+  status: open
+- desc: 柳霜承诺三天后带林风去北域寻找遗迹，可能有助于稳固根基，但柳霜动机不明。
+  id: f019
+  planted_ch: 6
   resolve_ch: 10
   status: open
 ---
