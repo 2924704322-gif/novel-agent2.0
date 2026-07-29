@@ -28,12 +28,14 @@ items:
   id: f005
   planted_ch: 3
   resolve_ch: 24
-  status: open
+  resolved_ch: 24
+  status: resolved
 - desc: 万宝楼掌柜的中立立场——他暗中相助林风，实为上古守护者后代。
   id: f006
   planted_ch: 12
   resolve_ch: 26
-  status: open
+  resolved_ch: 24
+  status: resolved
 - desc: 魔尊的残魂——在遗迹中多次诱惑林风，其实是想夺舍。
   id: f007
   planted_ch: 22
@@ -138,7 +140,8 @@ items:
   id: f024
   planted_ch: 13
   resolve_ch: 26
-  status: open
+  resolved_ch: 24
+  status: resolved
 - desc: 青云宗宗主对林风的封印之力感兴趣，可能另有图谋
   id: f025
   planted_ch: 13
@@ -161,7 +164,8 @@ items:
   id: f028
   planted_ch: 16
   resolve_ch: 26
-  status: open
+  resolved_ch: 24
+  status: resolved
 - desc: 第三层守护者被惊动，封印枢纽再次出现裂纹，下一次威胁更大
   id: f029
   planted_ch: 17
@@ -212,6 +216,12 @@ items:
 - desc: 魔尊半身已挣脱封印，双臂自由，正试图完全脱困，需要第九枚灵石才能彻底封印或释放？
   id: f037
   planted_ch: 23
+  resolve_ch: 30
+  resolved_ch: 24
+  status: resolved
+- desc: 魔尊彻底自由，封印阵碎裂，遗迹深处传来低沉的咆哮，某种存在被惊醒。
+  id: f038
+  planted_ch: 24
   resolve_ch: 30
   status: open
 ---
