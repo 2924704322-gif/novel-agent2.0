@@ -25,12 +25,14 @@ items:
   id: f005
   planted_ch: 5
   resolve_ch: 10
-  status: open
+  resolved_ch: 5
+  status: resolved
 - desc: 《炼天诀》吞噬灵力会倒退修为，但可通过灵石补充，暗示其需要海量资源。
   id: f006
   planted_ch: 1
   resolve_ch: 10
-  status: open
+  resolved_ch: 5
+  status: resolved
 - desc: 荒古禁地封印着上古魔神残骸，林风得到的功法与封印有关。
   id: f007
   planted_ch: 1
@@ -55,6 +57,11 @@ items:
 - desc: 黑衣人警告林风无法驾驭身上的东西（炼天诀和暗红灵气），暗示功法或灵气有更大秘密或危险。
   id: f011
   planted_ch: 4
+  resolve_ch: 10
+  status: open
+- desc: 林风尝试将暗红灵气与灵石灵力融合，形成新力量，暗示《炼天诀》与封印阵有联系。
+  id: f012
+  planted_ch: 5
   resolve_ch: 10
   status: open
 ---
