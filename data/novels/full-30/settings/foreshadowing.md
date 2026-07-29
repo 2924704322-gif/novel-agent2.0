@@ -60,6 +60,21 @@ items:
   planted_ch: 1
   resolve_ch: 25
   status: open
+- desc: 血煞门为何盯上林风？是否与赵烈有关？
+  id: f013
+  planted_ch: 2
+  resolve_ch: 10
+  status: open
+- desc: 混元诀的业力值达到4/100，后续如何影响林风？
+  id: f014
+  planted_ch: 2
+  resolve_ch: 26
+  status: open
+- desc: 赵烈展示赤红色灵力，其功法或背景暗示？
+  id: f015
+  planted_ch: 2
+  resolve_ch: 15
+  status: open
 ---
 
 # 伏笔表
