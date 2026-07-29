@@ -153,6 +153,12 @@ items:
   id: f027
   planted_ch: 15
   resolve_ch: 17
+  resolved_ch: 16
+  status: resolved
+- desc: 万宝楼被血煞教渗透，掌柜所赠玉简有追踪印记，其真实立场成谜
+  id: f028
+  planted_ch: 16
+  resolve_ch: 26
   status: open
 ---
 
