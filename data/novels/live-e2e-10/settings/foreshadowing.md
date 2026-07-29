@@ -30,6 +30,11 @@ items:
   planted_ch: 2
   resolve_ch: 10
   status: open
+- desc: 林风拓印的《九转混沌诀》玉简浮现暗红纹路，疑似有异，柳霜察觉但未点破。
+  id: f007
+  planted_ch: 1
+  resolve_ch: 10
+  status: open
 ---
 
 # 伏笔表
