@@ -160,6 +160,11 @@ items:
   planted_ch: 16
   resolve_ch: 26
   status: open
+- desc: 第三层守护者被惊动，封印枢纽再次出现裂纹，下一次威胁更大
+  id: f029
+  planted_ch: 17
+  resolve_ch: 20
+  status: open
 ---
 
 # 伏笔表
