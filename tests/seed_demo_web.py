@@ -62,7 +62,14 @@ def main() -> None:
         "settings/outline.md",
         "# 灵剑纪元\n\n> 主题：废柴少年凭祖传玉佩逆天改命\n\n"
         "## 第1卷 觉醒\n\n### 第1章 灵气初醒\n### 第2章 灵剑宗试炼\n### 第3章 同门切磋\n",
-        metadata={"title": "灵剑纪元", "theme": "废柴逆袭", "volumes": []},
+        metadata={"title": "灵剑纪元", "theme": "废柴逆袭", "volumes": [
+            {"volume": 1, "title": "觉醒", "depends_on": [],
+             "chapters": [{"chapter": 1, "title": "灵气初醒", "outline": "玉佩觉醒", "characters": ["林风"]}]},
+            {"volume": 2, "title": "入宗", "depends_on": [1],
+             "chapters": [{"chapter": 2, "title": "灵剑宗试炼", "outline": "入门考核", "characters": ["林风"]}]},
+            {"volume": 3, "title": "历练", "depends_on": [1],
+             "chapters": [{"chapter": 3, "title": "同门切磋", "outline": "演武场切磋", "characters": ["林风"]}]},
+        ]},
     )
     # 伏笔表
     store.write(

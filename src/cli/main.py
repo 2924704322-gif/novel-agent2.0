@@ -244,5 +244,37 @@ def rebuild_index(novel_id: str = typer.Argument(help="小说项目 ID")):
     console.print(f"[green]索引重建完成：{n} 个向量块[/green]")
 
 
+@app.command()
+def schedule(novel_id: str = typer.Argument(help="小说项目 ID")):
+    """展示卷级并行调度计划（依赖分层波次，T2.2）。"""
+    from src.memory.md_store import MdStore
+    from src.orchestrator.scheduler import schedule_all
+
+    store = MdStore(get_settings().novels_dir / novel_id, auto_git=False)
+    if not store.exists("settings/outline.md"):
+        console.print("[red]未找到大纲，请先运行 create 生成大纲。[/red]")
+        raise typer.Exit(1)
+    outline = {"volumes": store.read("settings/outline.md").metadata.get("volumes", [])}
+    try:
+        plan = schedule_all(outline)
+    except ValueError as exc:
+        console.print(f"[red]卷依赖非法：{exc}[/red]")
+        raise typer.Exit(1)
+
+    table = Table(title=f"《{novel_id}》卷级并行调度计划")
+    table.add_column("波次", justify="right")
+    table.add_column("可并行卷", justify="left")
+    table.add_column("各卷章数", justify="left")
+    for w in plan:
+        vols = "、".join(f"卷{v}" for v in w["volumes"])
+        chs = "  ".join(f"卷{v}:{n}章" for v, n in w["chapters"].items())
+        table.add_row(str(w["wave"]), vols, chs)
+    console.print(table)
+    console.print(
+        f"[green]共 {len(plan)} 个波次；同一波次内的卷可并行起草，"
+        "卷内章节串行以保证连贯性。[/green]"
+    )
+
+
 if __name__ == "__main__":
     app()

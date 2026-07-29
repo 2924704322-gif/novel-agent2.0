@@ -1,7 +1,36 @@
 ---
 theme: 废柴逆袭
 title: 灵剑纪元
-volumes: []
+volumes:
+- chapters:
+  - chapter: 1
+    characters:
+    - 林风
+    outline: 玉佩觉醒
+    title: 灵气初醒
+  depends_on: []
+  title: 觉醒
+  volume: 1
+- chapters:
+  - chapter: 2
+    characters:
+    - 林风
+    outline: 入门考核
+    title: 灵剑宗试炼
+  depends_on:
+  - 1
+  title: 入宗
+  volume: 2
+- chapters:
+  - chapter: 3
+    characters:
+    - 林风
+    outline: 演武场切磋
+    title: 同门切磋
+  depends_on:
+  - 1
+  title: 历练
+  volume: 3
 ---
 
 # 灵剑纪元
