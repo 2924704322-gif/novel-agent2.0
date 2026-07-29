@@ -147,6 +147,12 @@ items:
   id: f026
   planted_ch: 14
   resolve_ch: 20
+  resolved_ch: 15
+  status: resolved
+- desc: 万宝楼掌柜所赠玉简内有传送阵坐标，可直达东荒边境，但玉简是否可靠或另有玄机？
+  id: f027
+  planted_ch: 15
+  resolve_ch: 17
   status: open
 ---
 
