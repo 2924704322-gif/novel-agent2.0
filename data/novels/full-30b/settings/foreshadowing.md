@@ -16,7 +16,8 @@ items:
   id: f003
   planted_ch: 9
   resolve_ch: 23
-  status: open
+  resolved_ch: 23
+  status: resolved
 - desc: 赵乾的堕落与救赎——他因嫉妒投靠血煞教，但最终被林风感化。
   id: f004
   planted_ch: 2
@@ -200,11 +201,18 @@ items:
   id: f035
   planted_ch: 22
   resolve_ch: 25
-  status: open
+  resolved_ch: 23
+  status: resolved
 - desc: 第五层石台上悬浮的青色灵石，是下一枚上古灵石还是其他物品？
   id: f036
   planted_ch: 22
   resolve_ch: 23
+  resolved_ch: 23
+  status: resolved
+- desc: 魔尊半身已挣脱封印，双臂自由，正试图完全脱困，需要第九枚灵石才能彻底封印或释放？
+  id: f037
+  planted_ch: 23
+  resolve_ch: 30
   status: open
 ---
 
