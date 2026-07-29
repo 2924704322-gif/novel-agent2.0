@@ -140,10 +140,16 @@ items:
   id: f027
   planted_ch: 8
   resolve_ch: 15
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 赵无极签发宗主手令，以‘私通魔道’罪名处决林风，暗示赵无极与血煞门有关联。
   id: f028
   planted_ch: 8
+  resolve_ch: 20
+  status: open
+- desc: 上一代青云宗宗主被赵无极关押在地牢二十年，其身份和目的未知。
+  id: f029
+  planted_ch: 9
   resolve_ch: 20
   status: open
 ---
