@@ -21,7 +21,8 @@ items:
   id: f004
   planted_ch: 7
   resolve_ch: 10
-  status: open
+  resolved_ch: 7
+  status: resolved
 - desc: 封印每千年减弱一次，需五件神器加固，但血煞魔宫暗中破坏。
   id: f005
   planted_ch: 8
@@ -105,6 +106,11 @@ items:
 - desc: 柳霜承诺三天后带林风去北域寻找遗迹，可能有助于稳固根基，但柳霜动机不明。
   id: f019
   planted_ch: 6
+  resolve_ch: 10
+  status: open
+- desc: 金算盘通过窥天镜确认林风修炼《九转混沌诀》，向血煞魔宫传讯，并设下人情陷阱，意图操控林风。
+  id: f020
+  planted_ch: 7
   resolve_ch: 10
   status: open
 ---
