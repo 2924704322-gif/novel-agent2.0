@@ -199,6 +199,26 @@ items:
   planted_ch: 13
   resolve_ch: 25
   status: open
+- desc: 魔帝投影被镇魂镜封印，但镇魂镜破碎，下次投影出现秦墨无能为力。
+  id: f038
+  planted_ch: 14
+  resolve_ch: 20
+  status: open
+- desc: 林风吞噬魔帝投影气息导致业力值暴涨至300点，心魔劫潜伏。
+  id: f039
+  planted_ch: 14
+  resolve_ch: 30
+  status: open
+- desc: 血煞老祖要求林风去解开第三道封印，作为交换释放苏瑶并助其压制心魔劫。
+  id: f040
+  planted_ch: 14
+  resolve_ch: 25
+  status: open
+- desc: 冰渊封印裂缝扩大，魔帝虚影降临，封印面临崩溃。
+  id: f041
+  planted_ch: 14
+  resolve_ch: 25
+  status: open
 ---
 
 # 伏笔表
