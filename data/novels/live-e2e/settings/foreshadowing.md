@@ -4,7 +4,8 @@ items:
   id: f001
   planted_ch: 1
   resolve_ch: 10
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 荒古禁地封印着上古魔神残骸，林风得到的功法与封印有关。
   id: f002
   planted_ch: 1
@@ -34,6 +35,11 @@ items:
   id: f007
   planted_ch: 1
   resolve_ch: 10
+  status: open
+- desc: 外门后山废弃矿洞可能藏有灵石矿脉，林风决定前往探索。
+  id: f008
+  planted_ch: 2
+  resolve_ch: 5
   status: open
 ---
 
