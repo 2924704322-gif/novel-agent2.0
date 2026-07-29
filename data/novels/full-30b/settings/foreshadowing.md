@@ -63,7 +63,8 @@ items:
   id: f012
   planted_ch: 4
   resolve_ch: 10
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 黑鸦监视林风，背后可能有人指使，与黑袍男子或青云宗势力有关。
   id: f013
   planted_ch: 4
@@ -86,11 +87,17 @@ items:
   id: f016
   planted_ch: 7
   resolve_ch: 10
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 血煞教探子尾随林风，等待其精疲力竭时出手夺取封印咒术。
   id: f017
   planted_ch: 7
   resolve_ch: 10
+  status: open
+- desc: 血煞教黑袍人声称山脉遍布眼线，林风与柳青难以逃脱，后续可能遭遇追杀。
+  id: f018
+  planted_ch: 8
+  resolve_ch: 12
   status: open
 ---
 
