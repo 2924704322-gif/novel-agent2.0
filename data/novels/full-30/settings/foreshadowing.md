@@ -92,6 +92,16 @@ items:
   planted_ch: 4
   resolve_ch: 23
   status: open
+- desc: 林风从石门抠下的黑色玉佩能显示封印地图，玉佩与九处光点之一共鸣，暗示玉佩可能是解开封印的关键。
+  id: f019
+  planted_ch: 5
+  resolve_ch: 25
+  status: open
+- desc: 秦墨对封印的渴望和复杂眼神，暗示他可能有隐藏目的。
+  id: f020
+  planted_ch: 5
+  resolve_ch: 11
+  status: open
 ---
 
 # 伏笔表
