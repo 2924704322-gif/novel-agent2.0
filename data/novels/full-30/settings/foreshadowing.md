@@ -67,7 +67,8 @@ items:
   id: f013
   planted_ch: 2
   resolve_ch: 10
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 混元诀的业力值达到4/100，后续如何影响林风？
   id: f014
   planted_ch: 2
@@ -134,6 +135,16 @@ items:
   id: f026
   planted_ch: 7
   resolve_ch: 10
+  status: open
+- desc: 血煞门在青云宗灵石矿下建立秘密据点，布置血祭阵法，与赵烈勾结。
+  id: f027
+  planted_ch: 8
+  resolve_ch: 15
+  status: open
+- desc: 赵无极签发宗主手令，以‘私通魔道’罪名处决林风，暗示赵无极与血煞门有关联。
+  id: f028
+  planted_ch: 8
+  resolve_ch: 20
   status: open
 ---
 
