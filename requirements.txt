@@ -1,0 +1,29 @@
+# 多 Agent 小说生成系统 v1.0 - M1 依赖
+# 建议环境：Python 3.12/3.13（开发环境使用 conda env: langchain1.2）
+
+# Agent 编排
+langgraph>=1.0
+langgraph-checkpoint-sqlite>=2.0
+
+# 模型接入
+openai>=1.60
+anthropic>=0.40
+
+# 记忆层
+chromadb>=1.0
+
+# MD 处理
+python-frontmatter>=1.1
+GitPython>=3.1
+
+# 配置
+pydantic>=2.9
+pydantic-settings>=2.6
+PyYAML>=6.0
+
+# CLI
+typer>=0.15
+rich>=13.0
+
+# Embedding（可选：本地 BGE-M3，需另装 FlagEmbedding；默认支持 OpenAI 兼容 embedding API）
+# FlagEmbedding>=1.3

@@ -1,0 +1,113 @@
+"""Agent 结构化输出 Schema（pydantic）。"""
+
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+# ---------- Architect ----------
+
+class WorldviewDoc(BaseModel):
+    filename: str = Field(description="文件名（英文小写连字符，如 power-system）")
+    title: str = Field(description="文档标题")
+    content: str = Field(description="Markdown 正文，具体、可判定")
+
+
+class WorldviewOutput(BaseModel):
+    docs: list[WorldviewDoc] = Field(description="2-4 份世界观文档")
+
+
+class CharacterProfile(BaseModel):
+    name: str
+    role: str = Field(description="主角/配角/反派")
+    appearance: str = Field(description="外貌特征")
+    personality: str = Field(description="性格、欲望与缺陷")
+    background: str = Field(description="背景故事")
+    level: str = Field(default="", description="初始修为/能力等级")
+    location: str = Field(default="", description="初始位置")
+    items: list[str] = Field(default_factory=list, description="初始持有物品")
+    relations: dict[str, str] = Field(
+        default_factory=dict, description="与其他角色的关系，键为角色名"
+    )
+
+
+class CharactersOutput(BaseModel):
+    characters: list[CharacterProfile]
+
+
+class ChapterPlan(BaseModel):
+    chapter: int = Field(description="全书统一连续章节号，从 1 开始")
+    title: str
+    outline: str = Field(description="本章大纲 80-150 字：核心事件/冲突/结尾钩子")
+    characters: list[str] = Field(description="本章出场角色名")
+
+
+class VolumePlan(BaseModel):
+    volume: int = Field(description="卷号，从 1 开始")
+    title: str
+    depends_on: list[int] = Field(
+        default_factory=list, description="依赖的前置卷号（卷级并行标记，M2 使用）"
+    )
+    chapters: list[ChapterPlan]
+
+
+class ForeshadowItem(BaseModel):
+    id: str = Field(description="伏笔编号，如 f001")
+    desc: str = Field(description="伏笔内容")
+    planted_ch: int = Field(description="埋设章")
+    resolve_ch: int = Field(description="预期回收章")
+
+
+class OutlineOutput(BaseModel):
+    book_title: str
+    theme: str = Field(description="全书主题一句话")
+    volumes: list[VolumePlan]
+    foreshadowing: list[ForeshadowItem] = Field(description="5-10 条贯穿性伏笔")
+
+
+# ---------- Editor ----------
+
+class ReviewIssue(BaseModel):
+    dimension: Literal["consistency", "plot", "continuity", "prose"]
+    severity: Literal["major", "minor"]
+    description: str = Field(description="问题描述")
+    quote: str = Field(default="", description="原文片段引用（≤40 字）")
+    suggestion: str = Field(description="修改建议")
+
+
+class ReviewOutput(BaseModel):
+    consistency: float = Field(ge=0, le=10, description="设定一致性得分")
+    plot: float = Field(ge=0, le=10, description="大纲符合度得分")
+    continuity: float = Field(ge=0, le=10, description="衔接连贯性得分")
+    prose: float = Field(ge=0, le=10, description="文笔质量得分")
+    issues: list[ReviewIssue] = Field(default_factory=list)
+    comment: str = Field(default="", description="总评一句话")
+
+    @property
+    def overall(self) -> float:
+        return round((self.consistency + self.plot + self.continuity + self.prose) / 4, 2)
+
+
+# ---------- Summarizer ----------
+
+class CharacterUpdate(BaseModel):
+    name: str
+    updates: dict[str, str] = Field(
+        description="状态变化字段，如 {level: ..., location: ..., items: ..., relations: ...}"
+    )
+
+
+class ForeshadowOp(BaseModel):
+    action: Literal["plant", "resolve"]
+    id: Optional[str] = Field(default=None, description="resolve 时必填已知伏笔 id")
+    desc: str = Field(default="", description="plant 时必填伏笔内容")
+    resolve_ch: Optional[int] = Field(default=None, description="plant 时预期回收章")
+
+
+class SummaryOutput(BaseModel):
+    summary: str = Field(description="300-500 字结构化摘要")
+    characters_present: list[str] = Field(description="出场角色清单")
+    character_updates: list[CharacterUpdate] = Field(default_factory=list)
+    foreshadow_ops: list[ForeshadowOp] = Field(default_factory=list)

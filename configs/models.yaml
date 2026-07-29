@@ -1,0 +1,48 @@
+# 模型接入配置（D3：自主接入）
+# providers 定义接入点；roles 将 Agent 角色绑定到 接入点/模型/参数。
+# api_key 使用 ${ENV_VAR} 占位符从环境变量读取，不落盘。
+# 更换厂商/模型只改本文件，代码零改动。
+
+providers:
+  deepseek:
+    type: openai_compat
+    base_url: https://api.deepseek.com/v1
+    api_key: ${DEEPSEEK_API_KEY}
+  # my-claude:
+  #   type: anthropic
+  #   api_key: ${ANTHROPIC_API_KEY}
+  # local-ollama:
+  #   type: openai_compat
+  #   base_url: http://localhost:11434/v1
+  #   api_key: none
+
+roles:
+  orchestrator:
+    provider: deepseek
+    model: deepseek-chat
+    temperature: 0.2
+  architect:
+    provider: deepseek
+    model: deepseek-chat
+    temperature: 0.8
+    # fallback: local-ollama          # 可选：降级接入点
+  writer:
+    provider: deepseek
+    model: deepseek-chat
+    temperature: 0.7
+  editor:
+    provider: deepseek
+    model: deepseek-chat
+    temperature: 0.0
+
+# Embedding 配置
+# type 可选：
+#   chroma_default —— ChromaDB 内置 ONNX 模型（零依赖，英文优；开发调试用）
+#   openai_compat  —— 任意 OpenAI 兼容 embedding API（如硅基流动 BAAI/bge-m3）
+#   local_bge      —— 本地 BGE-M3（需 pip install FlagEmbedding）
+embedding:
+  type: chroma_default
+  # type: openai_compat
+  # base_url: https://api.siliconflow.cn/v1
+  # api_key: ${EMBEDDING_API_KEY}
+  # model: BAAI/bge-m3

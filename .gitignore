@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 密钥与本地配置
+.env
+
+# 运行时派生数据（向量库、checkpoint 均可重建）
+data/runtime/
+*.sqlite
+*.sqlite3
+.chroma/
+
+# IDE
+.idea/
+.vscode/
+
+# 日志
+logs/
+*.log

@@ -1,0 +1,248 @@
+"""CLI 入口：项目创建 / 断点续跑 / 大纲确认 / 逐章审阅 / 探活 / 索引重建 / 进度指标。
+
+用法示例：
+  python -m src.cli.main probe
+  python -m src.cli.main create my-novel --brief "东方玄幻，废柴逆袭" --chapters 10
+  python -m src.cli.main resume my-novel
+  python -m src.cli.main status my-novel
+  python -m src.cli.main rebuild-index my-novel
+"""
+
+from __future__ import annotations
+
+import typer
+from langgraph.types import Command
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.prompt import Prompt
+from rich.table import Table
+
+from src.config.settings import get_settings, load_models_config
+from src.utils.logger import setup_logging
+
+app = typer.Typer(help="多 Agent 小说生成系统 v1.0（M1 CLI）", no_args_is_help=True)
+console = Console()
+
+
+def _thread_config(novel_id: str) -> dict:
+    return {"configurable": {"thread_id": novel_id}, "recursion_limit": 500}
+
+
+# ---------- 人审交互 ----------
+
+def _handle_outline_review(payload: dict) -> dict:
+    outline = payload["outline"]
+    console.rule("[bold cyan]大纲人审")
+    console.print(f"[bold]《{outline.get('book_title', '')}》[/bold]  主题：{outline.get('theme', '')}")
+    table = Table(title="卷章结构", show_lines=False)
+    table.add_column("章", justify="right", width=4)
+    table.add_column("标题", width=20)
+    table.add_column("大纲")
+    for vol in outline.get("volumes", []):
+        table.add_row(
+            f"[bold cyan]卷{vol['volume']}[/bold cyan]", f"[bold]{vol['title']}[/bold]", ""
+        )
+        for ch in vol.get("chapters", []):
+            table.add_row(str(ch["chapter"]), ch["title"], ch["outline"])
+    console.print(table)
+    fs = outline.get("foreshadowing", [])
+    if fs:
+        console.print("[bold]伏笔表：[/bold]")
+        for f in fs:
+            console.print(
+                f"  [{f['id']}] {f['desc']}（第{f['planted_ch']}章埋设 → 第{f['resolve_ch']}章回收）"
+            )
+    choice = Prompt.ask(
+        "\n大纲审阅", choices=["approve", "reject"], default="approve", console=console
+    )
+    if choice == "approve":
+        return {"action": "approve"}
+    feedback = Prompt.ask("请输入打回修改意见", console=console)
+    return {"action": "reject", "feedback": feedback}
+
+
+def _handle_chapter_review(payload: dict) -> dict:
+    ch = payload["chapter"]
+    review = payload.get("review", {})
+    console.rule(f"[bold cyan]第 {ch} 章人审（第 {payload.get('attempt', 1)} 稿）")
+    if payload.get("retry_exceeded"):
+        console.print("[bold red]⚠ 自动重试已超限，本稿携带未解决问题送审[/bold red]")
+    if review:
+        overall = round(
+            (review["consistency"] + review["plot"] + review["continuity"] + review["prose"]) / 4,
+            2,
+        )
+        table = Table(title=f"Editor 评分（总分 {overall}）")
+        table.add_column("设定一致性")
+        table.add_column("大纲符合度")
+        table.add_column("衔接连贯性")
+        table.add_column("文笔质量")
+        table.add_row(
+            str(review["consistency"]),
+            str(review["plot"]),
+            str(review["continuity"]),
+            str(review["prose"]),
+        )
+        console.print(table)
+        if review.get("comment"):
+            console.print(f"[italic]Editor 总评：{review['comment']}[/italic]")
+        for i, issue in enumerate(review.get("issues", []), 1):
+            console.print(
+                f"  {i}. [{issue['severity']}/{issue['dimension']}] {issue['description']}"
+            )
+    text = payload["draft_text"]
+    console.print(
+        Panel(text[:800] + ("\n...（预览截断）" if len(text) > 800 else ""), title="正文预览")
+    )
+    while True:
+        choice = Prompt.ask(
+            "章节审阅 [green]approve[/green]=通过 / [red]reject[/red]=打回 / view=看全文",
+            choices=["approve", "reject", "view"],
+            default="approve",
+            console=console,
+        )
+        if choice == "view":
+            console.print(Markdown(text))
+            continue
+        if choice == "approve":
+            return {"action": "approve"}
+        feedback = Prompt.ask("请输入打回修改意见", console=console)
+        return {"action": "reject", "feedback": feedback}
+
+
+def _run_until_done(graph, initial_input, config: dict) -> None:
+    """驱动图执行：遇 interrupt 转人工交互，直至完成或用户中止。"""
+    result = graph.invoke(initial_input, config)
+    while "__interrupt__" in result:
+        payload = result["__interrupt__"][0].value
+        if payload.get("type") == "outline_review":
+            decision = _handle_outline_review(payload)
+        elif payload.get("type") == "chapter_review":
+            decision = _handle_chapter_review(payload)
+        else:
+            raise RuntimeError(f"未知 interrupt 类型: {payload}")
+        result = graph.invoke(Command(resume=decision), config)
+    console.rule("[bold green]全部章节已完成")
+
+
+# ---------- 命令 ----------
+
+@app.command()
+def probe():
+    """启动探活：验证 models.yaml 中所有角色绑定的接入点连通性。"""
+    setup_logging(get_settings().log_level)
+    from src.llm.registry import ModelRegistry
+
+    registry = ModelRegistry(load_models_config())
+    bindings = registry.probe_all()
+    table = Table(title="模型接入探活结果")
+    table.add_column("角色")
+    table.add_column("接入点/模型")
+    for role, binding in bindings.items():
+        table.add_row(role, f"[green]{binding} ✓[/green]")
+    console.print(table)
+
+
+@app.command()
+def create(
+    novel_id: str = typer.Argument(help="小说项目 ID（将作为数据目录名）"),
+    brief: str = typer.Option(..., help="创作需求：题材/基调/主角设定等"),
+    chapters: int = typer.Option(10, help="总章节数（M1 目标 10 章）"),
+    words: int = typer.Option(3000, help="单章目标字数"),
+):
+    """创建小说项目并启动生成流程（大纲 → 逐章生成+人审）。"""
+    from src.orchestrator.bootstrap import build_app
+
+    pipe, graph = build_app(novel_id, target_words=words)
+    console.print(f"[bold]启动探活 ...[/bold]")
+    pipe.registry.probe_all()
+    console.print("[green]探活通过[/green]，开始生成\n")
+    initial = {
+        "novel_id": novel_id,
+        "brief": brief,
+        "total_chapters": chapters,
+        "target_words": words,
+    }
+    _run_until_done(graph, initial, _thread_config(novel_id))
+
+
+@app.command()
+def resume(
+    novel_id: str = typer.Argument(help="小说项目 ID"),
+    words: int = typer.Option(3000, help="单章目标字数"),
+):
+    """从断点恢复（崩溃/中途退出后继续，含待人审状态）。"""
+    from src.orchestrator.bootstrap import build_app
+
+    pipe, graph = build_app(novel_id, target_words=words)
+    config = _thread_config(novel_id)
+    snapshot = graph.get_state(config)
+    if not snapshot.values:
+        console.print(f"[red]没有找到项目 [{novel_id}] 的执行记录，请先 create[/red]")
+        raise typer.Exit(1)
+    if snapshot.values.get("done"):
+        console.print(f"[green]项目 [{novel_id}] 已全部完成[/green]")
+        return
+    pipe.registry.probe_all()
+    console.print(f"[bold]从断点恢复：第 {snapshot.values.get('current_chapter', '?')} 章[/bold]")
+    _run_until_done(graph, None, config)
+
+
+@app.command()
+def status(novel_id: str = typer.Argument(help="小说项目 ID")):
+    """进度与指标：已完成章节 / 伏笔回收率 / 一次通过率。"""
+    setup_logging(get_settings().log_level)
+    from src.memory.md_store import MdStore
+
+    settings = get_settings()
+    novel_dir = settings.novels_dir / novel_id
+    if not novel_dir.exists():
+        console.print(f"[red]项目不存在: {novel_dir}[/red]")
+        raise typer.Exit(1)
+    store = MdStore(novel_dir, auto_git=False)
+
+    chapters = store.list_chapters()
+    approved = [c for c in chapters if c.metadata.get("status") == "approved"]
+    first_pass = [c for c in approved if c.metadata.get("first_review_passed")]
+
+    table = Table(title=f"项目 [{novel_id}] 进度")
+    table.add_column("指标")
+    table.add_column("数值")
+    table.add_row("已生成章节", str(len(chapters)))
+    table.add_row("已人审通过", str(len(approved)))
+    if approved:
+        rate = len(first_pass) / len(approved) * 100
+        color = "green" if rate >= 70 else "red"
+        table.add_row("一次通过率（目标≥70%）", f"[{color}]{rate:.0f}%[/{color}]")
+        scores = [c.metadata.get("score") for c in approved if c.metadata.get("score")]
+        if scores:
+            table.add_row("Editor 平均分", f"{sum(scores) / len(scores):.2f}")
+
+    # 伏笔回收率
+    if store.exists("settings/foreshadowing.md"):
+        items = store.read("settings/foreshadowing.md").metadata.get("items", []) or []
+        total = len(items)
+        resolved = sum(1 for i in items if i.get("status") == "resolved")
+        if total:
+            rate = resolved / total * 100
+            color = "green" if rate >= 90 else "yellow"
+            table.add_row(
+                "伏笔回收率（完本目标≥90%）",
+                f"[{color}]{resolved}/{total} = {rate:.0f}%[/{color}]",
+            )
+    console.print(table)
+
+
+@app.command(name="rebuild-index")
+def rebuild_index(novel_id: str = typer.Argument(help="小说项目 ID")):
+    """由 MD 唯一事实源全量重建向量索引。"""
+    from src.orchestrator.bootstrap import build_pipeline
+
+    pipe = build_pipeline(novel_id)
+    n = pipe.memory.rebuild_index()
+    console.print(f"[green]索引重建完成：{n} 个向量块[/green]")
+
+
+if __name__ == "__main__":
+    app()

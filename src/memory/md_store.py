@@ -1,0 +1,194 @@
+"""MD 存储层（D9：MD 唯一事实源）。
+
+- frontmatter 读写：结构化字段放 YAML frontmatter，正文为 Markdown。
+- 目录约定：settings/ chapters/ summaries/ reviews/（见计划书 §3.2）。
+- Git 自动提交：每次系统写入自动 commit，历史由 Git 承担。
+- hash 变更检测：维护 .file-hashes.json，供重嵌入判断人工编辑。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Iterator, Optional
+
+import frontmatter
+from git import InvalidGitRepositoryError, Repo
+
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+HASH_INDEX_FILE = ".file-hashes.json"
+
+
+class MdDocument:
+    """一份带 frontmatter 的 MD 文档。"""
+
+    def __init__(self, path: Path, metadata: dict, content: str):
+        self.path = path
+        self.metadata = metadata
+        self.content = content
+
+    @property
+    def doc_id(self) -> str:
+        """以相对小说根目录路径为稳定 ID（由 MdStore 填充 rel_path）。"""
+        return self.metadata.get("_rel_path", str(self.path))
+
+
+class MdStore:
+    """单部小说的数据仓库，根目录 data/novels/<novel-id>/。"""
+
+    SUBDIRS = (
+        "settings/worldview",
+        "settings/characters",
+        "chapters",
+        "summaries",
+        "reviews",
+    )
+
+    def __init__(self, novel_dir: Path, auto_git: bool = True):
+        self.root = Path(novel_dir)
+        self.root.mkdir(parents=True, exist_ok=True)
+        for sub in self.SUBDIRS:
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        self._repo = self._ensure_repo() if auto_git else None
+
+    # ---------- frontmatter 读写 ----------
+
+    def read(self, rel_path: str) -> MdDocument:
+        path = self.root / rel_path
+        if not path.exists():
+            raise FileNotFoundError(f"MD 文件不存在: {path}")
+        post = frontmatter.load(str(path))
+        meta = dict(post.metadata)
+        meta["_rel_path"] = rel_path
+        return MdDocument(path, meta, post.content)
+
+    def write(
+        self,
+        rel_path: str,
+        content: str,
+        metadata: Optional[dict] = None,
+        commit_message: Optional[str] = None,
+    ) -> Path:
+        """写入 MD（覆盖），自动更新 hash 索引并 Git 提交。"""
+        path = self.root / rel_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        meta = {k: v for k, v in (metadata or {}).items() if not k.startswith("_")}
+        post = frontmatter.Post(content, **meta)
+        text = frontmatter.dumps(post)
+        # 统一 LF 换行，保证 hash 计算与磁盘字节一致（Windows 下勿用默认换行翻译）
+        path.write_text(text, encoding="utf-8", newline="\n")
+        self._update_hash(rel_path, text)
+        if self._repo is not None:
+            self._commit(commit_message or f"update {rel_path}")
+        return path
+
+    def update_metadata(
+        self, rel_path: str, updates: dict, commit_message: Optional[str] = None
+    ) -> None:
+        """只更新 frontmatter 字段，正文不变。"""
+        doc = self.read(rel_path)
+        meta = {k: v for k, v in doc.metadata.items() if not k.startswith("_")}
+        meta.update(updates)
+        self.write(rel_path, doc.content, meta, commit_message)
+
+    def exists(self, rel_path: str) -> bool:
+        return (self.root / rel_path).exists()
+
+    def iter_documents(self, subdir: str = "") -> Iterator[MdDocument]:
+        """遍历（子）目录下全部 MD 文档。"""
+        base = self.root / subdir if subdir else self.root
+        if not base.exists():
+            return
+        for path in sorted(base.rglob("*.md")):
+            rel = path.relative_to(self.root).as_posix()
+            try:
+                yield self.read(rel)
+            except Exception as e:  # frontmatter 损坏（R6）：跳过并告警
+                logger.error("MD 解析失败，已跳过 %s: %s", rel, e)
+
+    # ---------- 章节路径约定 ----------
+
+    @staticmethod
+    def chapter_rel_path(volume: int, chapter: int) -> str:
+        return f"chapters/vol-{volume:02d}/ch-{chapter:03d}.md"
+
+    @staticmethod
+    def summary_rel_path(chapter: int) -> str:
+        return f"summaries/ch-{chapter:03d}.summary.md"
+
+    @staticmethod
+    def review_rel_path(chapter: int) -> str:
+        return f"reviews/ch-{chapter:03d}.review.md"
+
+    def list_chapters(self) -> list[MdDocument]:
+        return list(self.iter_documents("chapters"))
+
+    # ---------- hash 变更检测 ----------
+
+    def _hash_index_path(self) -> Path:
+        return self.root / HASH_INDEX_FILE
+
+    def _load_hashes(self) -> dict[str, str]:
+        p = self._hash_index_path()
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))
+        return {}
+
+    def _update_hash(self, rel_path: str, text: str) -> None:
+        hashes = self._load_hashes()
+        hashes[rel_path] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self._hash_index_path().write_text(
+            json.dumps(hashes, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+
+    def detect_changed(self) -> list[str]:
+        """对比 hash 索引，返回被人工修改/新增的 MD 相对路径（用于重嵌入）。"""
+        hashes = self._load_hashes()
+        changed: list[str] = []
+        for path in sorted(self.root.rglob("*.md")):
+            rel = path.relative_to(self.root).as_posix()
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if hashes.get(rel) != digest:
+                changed.append(rel)
+        return changed
+
+    def mark_synced(self, rel_paths: list[str]) -> None:
+        """重嵌入完成后刷新 hash 索引。"""
+        hashes = self._load_hashes()
+        for rel in rel_paths:
+            path = self.root / rel
+            if path.exists():
+                hashes[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+        self._hash_index_path().write_text(
+            json.dumps(hashes, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+
+    # ---------- Git 自动提交 ----------
+
+    def _ensure_repo(self) -> Repo:
+        """小说目录独立 Git 仓库；若位于外层仓库内则复用外层。"""
+        try:
+            repo = Repo(self.root, search_parent_directories=True)
+            return repo
+        except InvalidGitRepositoryError:
+            logger.info("初始化小说数据 Git 仓库: %s", self.root)
+            return Repo.init(self.root)
+
+    def _commit(self, message: str) -> None:
+        try:
+            repo = self._repo
+            repo.git.add(str(self.root))
+            if repo.is_dirty(index=True, working_tree=False, untracked_files=True):
+                repo.index.commit(f"[novel] {message}")
+        except Exception as e:
+            logger.warning("Git 自动提交失败（不影响写入）: %s", e)
+
+
+def slugify(name: str) -> str:
+    """角色名/文件名安全化。"""
+    return re.sub(r"[^\w\u4e00-\u9fff-]+", "-", name).strip("-") or "unnamed"
