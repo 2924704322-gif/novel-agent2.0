@@ -224,7 +224,8 @@ items:
   id: f042
   planted_ch: 15
   resolve_ch: 20
-  status: open
+  resolved_ch: 20
+  status: resolved
 - desc: 林风施展天魔金身，修为暴涨但可能加速心魔劫。
   id: f043
   planted_ch: 15
@@ -295,6 +296,21 @@ items:
 - desc: 血煞老祖出现在西域大雷音寺，气息比上次强数倍，封印已解开五道，声称等候林风多时。
   id: f056
   planted_ch: 19
+  resolve_ch: 25
+  status: open
+- desc: 血煞老祖称封印已破五道，魔帝即将复活。
+  id: f057
+  planted_ch: 20
+  resolve_ch: 25
+  status: open
+- desc: 天机阁主预言血煞老祖目标为混元诀根基，混元诀与封印魔帝的阵法有关。
+  id: f058
+  planted_ch: 20
+  resolve_ch: 25
+  status: open
+- desc: 林风决定主动出击前往南域血煞门总坛。
+  id: f059
+  planted_ch: 20
   resolve_ch: 25
   status: open
 ---
