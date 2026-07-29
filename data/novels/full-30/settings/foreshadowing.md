@@ -1,0 +1,57 @@
+---
+items:
+- desc: 林风身世之谜：他为何能吸引混元诀？与上古封印有何关联？
+  id: f001
+  planted_ch: 4
+  resolve_ch: 23
+  status: open
+- desc: 秦墨的真实身份：他为何对封印如此了解？背后组织是什么？
+  id: f002
+  planted_ch: 3
+  resolve_ch: 11
+  status: open
+- desc: 赵无极与血煞门的勾结：青云宗内奸是谁？
+  id: f003
+  planted_ch: 8
+  resolve_ch: 24
+  status: open
+- desc: 混元诀的代价：业力积累会导致心魔劫，如何化解？
+  id: f004
+  planted_ch: 1
+  resolve_ch: 26
+  status: open
+- desc: 上古封印的九道符箓：每道符箓的传承内容，以及解开后的后果。
+  id: f005
+  planted_ch: 6
+  resolve_ch: 25
+  status: open
+- desc: 魔帝残魂的阴谋：他是否在引导林风解开封印？
+  id: f006
+  planted_ch: 14
+  resolve_ch: 28
+  status: open
+- desc: 苏瑶的家族背景：她拥有的丹方和秘法来源。
+  id: f007
+  planted_ch: 3
+  resolve_ch: 20
+  status: open
+- desc: 天机阁的立场：阁主真正的目的是什么？
+  id: f008
+  planted_ch: 16
+  resolve_ch: 28
+  status: open
+- desc: 林风的业力净化：西域佛门是否真有方法？
+  id: f009
+  planted_ch: 19
+  resolve_ch: 26
+  status: open
+- desc: 血煞老祖的底牌：他如何能承受魔帝附体？
+  id: f010
+  planted_ch: 21
+  resolve_ch: 25
+  status: open
+---
+
+# 伏笔表
+
+结构化条目见 frontmatter items。
