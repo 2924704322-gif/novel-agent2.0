@@ -297,12 +297,14 @@ items:
   id: f056
   planted_ch: 19
   resolve_ch: 25
-  status: open
+  resolved_ch: 21
+  status: resolved
 - desc: 血煞老祖称封印已破五道，魔帝即将复活。
   id: f057
   planted_ch: 20
   resolve_ch: 25
-  status: open
+  resolved_ch: 21
+  status: resolved
 - desc: 天机阁主预言血煞老祖目标为混元诀根基，混元诀与封印魔帝的阵法有关。
   id: f058
   planted_ch: 20
@@ -311,6 +313,27 @@ items:
 - desc: 林风决定主动出击前往南域血煞门总坛。
   id: f059
   planted_ch: 20
+  resolve_ch: 25
+  resolved_ch: 21
+  status: resolved
+- desc: 血煞老祖献祭弟子和普通修士，修为从金丹五层巅峰提升至金丹七层，但力量不稳定。
+  id: f060
+  planted_ch: 21
+  resolve_ch: 25
+  status: open
+- desc: 林风吞噬尸体中的修为精华，加速心魔劫爆发，业力值达到一千五百点。
+  id: f061
+  planted_ch: 21
+  resolve_ch: 30
+  status: open
+- desc: 血煞老祖捏碎血色晶石引爆血煞炼魂阵，但未死，后引魔帝残魂附体，修为暴涨至半步元婴。
+  id: f062
+  planted_ch: 21
+  resolve_ch: 25
+  status: open
+- desc: 大雷音寺守门老僧出现，实力深不可测，能挡住魔帝残魂附体的血煞老祖一击。
+  id: f063
+  planted_ch: 21
   resolve_ch: 25
   status: open
 ---
