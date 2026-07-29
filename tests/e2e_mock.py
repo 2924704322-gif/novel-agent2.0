@@ -139,7 +139,8 @@ class MockEditor:
 
 
 class MockSummarizer:
-    def summarize(self, chapter: int, text: str, foreshadowing: list) -> SummaryOutput:
+    def summarize(self, chapter: int, text: str, foreshadowing: list, **kwargs) -> SummaryOutput:
+        # 接受 total_chapters / is_finale 等扩展参数（与真实签名向后兼容）
         ops = []
         if chapter == 3:
             ops.append({"action": "resolve", "id": "f001", "desc": ""})

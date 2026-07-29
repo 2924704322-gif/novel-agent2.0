@@ -96,7 +96,8 @@ class _MockStore:
 
 
 class _MockMemory:
-    def retrieve_context(self, chapter, chapter_outline="", characters=None):
+    def retrieve_context(self, chapter, chapter_outline="", characters=None, **kwargs):
+        # 接受 top_k / total_chapters / is_finale 等扩展参数（与真实签名保持向后兼容）
         return ChapterContext(chapter=chapter, outline=chapter_outline)
 
 
