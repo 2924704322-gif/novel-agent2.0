@@ -1,0 +1,47 @@
+---
+items:
+- desc: 古玉的真实来历——是上古封印的钥匙，也是魔尊的一缕魂魄封印。
+  id: f001
+  planted_ch: 1
+  resolve_ch: 25
+  status: open
+- desc: 神秘老者的真实身份——曾是守护封印的修士，因魔尊反噬而失忆。
+  id: f002
+  planted_ch: 10
+  resolve_ch: 26
+  status: open
+- desc: 柳青的剑诀传承——来自遗迹中的上古剑仙，与封印咒术相辅相成。
+  id: f003
+  planted_ch: 9
+  resolve_ch: 23
+  status: open
+- desc: 赵乾的堕落与救赎——他因嫉妒投靠血煞教，但最终被林风感化。
+  id: f004
+  planted_ch: 2
+  resolve_ch: 28
+  status: open
+- desc: 青云宗宗主的野心——他想借助魔尊力量统治大陆，最终失败。
+  id: f005
+  planted_ch: 3
+  resolve_ch: 24
+  status: open
+- desc: 万宝楼掌柜的中立立场——他暗中相助林风，实为上古守护者后代。
+  id: f006
+  planted_ch: 12
+  resolve_ch: 26
+  status: open
+- desc: 魔尊的残魂——在遗迹中多次诱惑林风，其实是想夺舍。
+  id: f007
+  planted_ch: 22
+  resolve_ch: 25
+  status: open
+- desc: 上古灵石的作用——九块灵石可加固封印，也是开启更深层遗迹的钥匙。
+  id: f008
+  planted_ch: 4
+  resolve_ch: 25
+  status: open
+---
+
+# 伏笔表
+
+结构化条目见 frontmatter items。
