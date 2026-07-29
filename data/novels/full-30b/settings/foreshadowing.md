@@ -243,7 +243,8 @@ items:
   id: f041
   planted_ch: 28
   resolve_ch: 30
-  status: open
+  resolved_ch: 29
+  status: resolved
 ---
 
 # 伏笔表
