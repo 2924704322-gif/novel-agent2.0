@@ -16,7 +16,8 @@ items:
   id: f003
   planted_ch: 3
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 万宝楼掌柜金算盘认出功法来历，暗中与血煞魔宫勾结。
   id: f004
   planted_ch: 7
@@ -27,7 +28,8 @@ items:
   id: f005
   planted_ch: 8
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 赵烈嫉妒林风，被血煞魔宫利用，最终叛变投敌。
   id: f006
   planted_ch: 2
@@ -98,7 +100,8 @@ items:
   id: f017
   planted_ch: 5
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 青玄用玄天镜记录林风气息，意图掌控其每一步。
   id: f018
   planted_ch: 5
@@ -109,7 +112,8 @@ items:
   id: f019
   planted_ch: 6
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 金算盘通过窥天镜确认林风修炼《九转混沌诀》，向血煞魔宫传讯，并设下人情陷阱，意图操控林风。
   id: f020
   planted_ch: 7
@@ -119,6 +123,17 @@ items:
 - desc: 林风丹田处浮现血红色符文，疑似血煞魔宫宫主种下的禁制，可能用于吞噬本源或控制林风。
   id: f021
   planted_ch: 8
+  resolve_ch: 12
+  resolved_ch: 9
+  status: resolved
+- desc: 林风根基严重受损，只剩三个月寿命，需在三个月内找到第二块残篇修复根基。
+  id: f022
+  planted_ch: 9
+  resolve_ch: 12
+  status: open
+- desc: 青玄怀疑柳霜修为不止筑基初期，暗示其身份或实力有隐藏。
+  id: f023
+  planted_ch: 9
   resolve_ch: 12
   status: open
 ---
