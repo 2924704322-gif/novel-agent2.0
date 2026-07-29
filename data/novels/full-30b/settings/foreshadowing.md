@@ -4,7 +4,8 @@ items:
   id: f001
   planted_ch: 1
   resolve_ch: 25
-  status: open
+  resolved_ch: 1
+  status: resolved
 - desc: 神秘老者的真实身份——曾是守护封印的修士，因魔尊反噬而失忆。
   id: f002
   planted_ch: 10
