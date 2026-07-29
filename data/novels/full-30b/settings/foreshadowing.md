@@ -231,6 +231,12 @@ items:
   id: f039
   planted_ch: 26
   resolve_ch: 30
+  resolved_ch: 27
+  status: resolved
+- desc: 林风与柳青前往遗迹修复封印阵，途中可能遭遇血煞教或魔尊势力阻挠。
+  id: f040
+  planted_ch: 27
+  resolve_ch: 30
   status: open
 ---
 
