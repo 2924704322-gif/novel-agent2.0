@@ -86,7 +86,8 @@ items:
   id: f015
   planted_ch: 4
   resolve_ch: 10
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 血煞魔宫已派人前来，可能协助或追杀林风。
   id: f016
   planted_ch: 4
@@ -102,7 +103,8 @@ items:
   id: f018
   planted_ch: 5
   resolve_ch: 10
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 柳霜承诺三天后带林风去北域寻找遗迹，可能有助于稳固根基，但柳霜动机不明。
   id: f019
   planted_ch: 6
@@ -112,6 +114,12 @@ items:
   id: f020
   planted_ch: 7
   resolve_ch: 10
+  resolved_ch: 8
+  status: resolved
+- desc: 林风丹田处浮现血红色符文，疑似血煞魔宫宫主种下的禁制，可能用于吞噬本源或控制林风。
+  id: f021
+  planted_ch: 8
+  resolve_ch: 12
   status: open
 ---
 
