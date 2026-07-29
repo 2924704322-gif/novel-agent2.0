@@ -176,11 +176,22 @@ items:
   id: f033
   planted_ch: 11
   resolve_ch: 12
-  status: open
+  resolved_ch: 12
+  status: resolved
 - desc: 九转金身诀能压制业力（吞噬雪狼时自动运转，压制怨念）。
   id: f034
   planted_ch: 11
   resolve_ch: 26
+  status: open
+- desc: 林风业力值达到100，心魔劫降临，但被九转金身诀和魔帝残魂力量暂时压制，心魔劫会潜伏等待下次爆发。
+  id: f035
+  planted_ch: 12
+  resolve_ch: 30
+  status: open
+- desc: 血煞门金丹护法被阵法反噬受伤，但未死，仍在冰原。
+  id: f036
+  planted_ch: 12
+  resolve_ch: 15
   status: open
 ---
 
