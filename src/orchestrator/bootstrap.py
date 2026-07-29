@@ -6,12 +6,13 @@ from src.agents.architect import Architect
 from src.agents.editor import Editor
 from src.agents.summarizer import Summarizer
 from src.agents.writer import Writer
+from src.config.app_config import get_app_config
 from src.config.settings import get_settings, load_models_config
 from src.llm.registry import ModelRegistry
 from src.memory.embedder import build_embedder
 from src.memory.md_store import MdStore
 from src.memory.memory_manager import MemoryManager
-from src.memory.retriever import VectorIndex
+from src.memory.vector_factory import build_vector_index
 from src.orchestrator.graph import Pipeline, build_graph
 from src.utils.logger import get_logger, setup_logging
 
@@ -28,7 +29,7 @@ def build_pipeline(novel_id: str, target_words: int = 3000) -> Pipeline:
 
     store = MdStore(settings.novels_dir / novel_id)
     embedder = build_embedder(config.embedding)
-    index = VectorIndex(settings.chroma_dir, novel_id, embedder)
+    index = build_vector_index(get_app_config().vector_store, novel_id, embedder)
     memory = MemoryManager(store, index)
 
     return Pipeline(
