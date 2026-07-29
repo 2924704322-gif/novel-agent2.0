@@ -1,0 +1,26 @@
+# 应用分层配置基线（T3.1）
+# base.yaml 为公共基线，dev.yaml / prod.yaml 在其上做 Deep Merge 覆盖。
+# 环境由 APP_ENV 选择（dev / prod），默认 dev。
+# ${ENV_VAR} 占位符在加载时从环境变量解析（Fail-Fast 校验）。
+
+version: "1.0.0"
+environment: base
+log_level: INFO
+
+# 向量库后端：dev 用 ChromaDB；prod 预留 Milvus（T3.2 适配层）
+vector_store:
+  type: chroma
+  path: data/runtime/chroma
+
+# 混合检索调参（T2.3 混合检索 / T2.4 伏笔主动召回）
+retrieval:
+  hybrid_top_k: 5
+  rrf_k: 60
+  time_decay_lambda: 0.05
+  foreshadow_due_window: 2
+
+# 生成流程参数（D6 分级打回重试上限）
+generation:
+  default_target_words: 3000
+  max_partial_retries: 2
+  max_full_retries: 2

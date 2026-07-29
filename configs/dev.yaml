@@ -1,0 +1,7 @@
+# 开发环境覆盖（Deep Merge 到 base.yaml 之上）
+environment: dev
+log_level: DEBUG
+
+vector_store:
+  type: chroma
+  path: data/runtime/chroma

@@ -18,8 +18,17 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-RRF_K = 60          # RRF 平滑常数（信息检索标准值）
-TIME_DECAY_LAMBDA = 0.05  # 时间衰减系数：相隔 20 章权重约打 5 折
+# RRF 平滑常数与时间衰减系数由分层配置驱动（T3.1），加载失败时回退到标准默认值
+try:
+    from src.config.app_config import get_app_config
+
+    _RC = get_app_config().retrieval
+    RRF_K = _RC.rrf_k                    # RRF 平滑常数（信息检索标准值）
+    TIME_DECAY_LAMBDA = _RC.time_decay_lambda  # 时间衰减系数：相隔 20 章权重约打 5 折
+except Exception:  # noqa: BLE001 - 配置缺失不应阻断检索
+    RRF_K = 60
+    TIME_DECAY_LAMBDA = 0.05
+
 
 
 def _tokenize(text: str) -> list[str]:

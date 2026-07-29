@@ -276,5 +276,33 @@ def schedule(novel_id: str = typer.Argument(help="小说项目 ID")):
     )
 
 
+@app.command()
+def config(env: str = typer.Option("", "--env", help="dev/prod，留空取 APP_ENV 或默认 dev")):
+    """加载并校验分层配置（base/dev/prod 继承 + Deep Merge + Fail-Fast，T3.1）。"""
+    from src.config.app_config import load_app_config
+
+    try:
+        cfg = load_app_config(env or None)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]配置校验失败（Fail-Fast）：{exc}[/red]")
+        raise typer.Exit(1)
+
+    table = Table(title=f"应用配置 v{cfg.version} · 环境={cfg.environment}")
+    table.add_column("配置项", justify="left")
+    table.add_column("值", justify="left")
+    table.add_row("version", cfg.version)
+    table.add_row("environment", cfg.environment)
+    table.add_row("log_level", cfg.log_level)
+    table.add_row("vector_store.type", cfg.vector_store.type)
+    table.add_row("vector_store.path", str(cfg.vector_store.path or "-"))
+    table.add_row("retrieval.hybrid_top_k", str(cfg.retrieval.hybrid_top_k))
+    table.add_row("retrieval.rrf_k", str(cfg.retrieval.rrf_k))
+    table.add_row("retrieval.time_decay_lambda", str(cfg.retrieval.time_decay_lambda))
+    table.add_row("retrieval.foreshadow_due_window", str(cfg.retrieval.foreshadow_due_window))
+    table.add_row("generation.default_target_words", str(cfg.generation.default_target_words))
+    console.print(table)
+    console.print("[green]配置校验通过（Fail-Fast）。[/green]")
+
+
 if __name__ == "__main__":
     app()
