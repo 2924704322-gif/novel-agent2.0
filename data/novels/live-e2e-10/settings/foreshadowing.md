@@ -31,7 +31,8 @@ items:
   id: f006
   planted_ch: 2
   resolve_ch: 10
-  status: open
+  resolved_ch: 5
+  status: resolved
 - desc: 林风拓印的《九转混沌诀》玉简浮现暗红纹路，疑似有异，柳霜察觉但未点破。
   id: f007
   planted_ch: 1
@@ -72,12 +73,14 @@ items:
   id: f013
   planted_ch: 3
   resolve_ch: 10
-  status: open
+  resolved_ch: 5
+  status: resolved
 - desc: 林风根基不稳，血色灵气侵蚀经脉，可能影响后续修炼或心智。
   id: f014
   planted_ch: 4
   resolve_ch: 10
-  status: open
+  resolved_ch: 5
+  status: resolved
 - desc: 魔神指示林风前往南域四象阵寻找第二块功法残篇。
   id: f015
   planted_ch: 4
@@ -86,6 +89,16 @@ items:
 - desc: 血煞魔宫已派人前来，可能协助或追杀林风。
   id: f016
   planted_ch: 4
+  resolve_ch: 10
+  status: open
+- desc: 青玄赐予林风筑基丹，既是奖励也是枷锁，可能控制林风。
+  id: f017
+  planted_ch: 5
+  resolve_ch: 10
+  status: open
+- desc: 青玄用玄天镜记录林风气息，意图掌控其每一步。
+  id: f018
+  planted_ch: 5
   resolve_ch: 10
   status: open
 ---
