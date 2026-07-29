@@ -119,11 +119,17 @@ items:
   id: f021
   planted_ch: 11
   resolve_ch: 25
-  status: open
+  resolved_ch: 12
+  status: resolved
 - desc: 魔尊封印只能撑三年，需集齐九枚上古灵石并学会封印咒术第四重。
   id: f022
   planted_ch: 11
   resolve_ch: 30
+  status: open
+- desc: 血煞教盯上林风，可能继续追杀抢夺万年灵乳
+  id: f023
+  planted_ch: 12
+  resolve_ch: 18
   status: open
 ---
 
