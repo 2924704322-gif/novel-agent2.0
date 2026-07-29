@@ -81,7 +81,8 @@ items:
   id: f015
   planted_ch: 2
   resolve_ch: 15
-  status: open
+  resolved_ch: 15
+  status: resolved
 - desc: 苏瑶的家族背景：她拥有的丹方和秘法来源。苏瑶给出苏家筑基丹改良丹方，暗示其家族底蕴。
   id: f016
   planted_ch: 3
@@ -217,6 +218,21 @@ items:
 - desc: 冰渊封印裂缝扩大，魔帝虚影降临，封印面临崩溃。
   id: f041
   planted_ch: 14
+  resolve_ch: 25
+  status: open
+- desc: 血煞老祖在苏瑶体内种下血煞锁魂咒，可一念取命。
+  id: f042
+  planted_ch: 15
+  resolve_ch: 20
+  status: open
+- desc: 林风施展天魔金身，修为暴涨但可能加速心魔劫。
+  id: f043
+  planted_ch: 15
+  resolve_ch: 30
+  status: open
+- desc: 传送阵出现裂缝，魔帝气息追至中域，可能在天机城引发事件。
+  id: f044
+  planted_ch: 15
   resolve_ch: 25
   status: open
 ---
