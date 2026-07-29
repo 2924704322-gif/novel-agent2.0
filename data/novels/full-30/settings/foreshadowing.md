@@ -439,6 +439,16 @@ items:
   planted_ch: 28
   resolve_ch: 30
   status: open
+- desc: 林风发现封印之力可转化为修为，但魔帝残魂也在吸收封印泄露的气息变强，形成修炼竞赛。
+  id: f082
+  planted_ch: 29
+  resolve_ch: 35
+  status: open
+- desc: 林风体内封印松动，魔帝残魂因南域石碑炸裂而躁动，暗示南域事件与封印中的残魂有联系。
+  id: f083
+  planted_ch: 29
+  resolve_ch: 32
+  status: open
 ---
 
 # 伏笔表
