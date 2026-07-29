@@ -330,10 +330,22 @@ items:
   id: f062
   planted_ch: 21
   resolve_ch: 25
-  status: open
+  resolved_ch: 22
+  status: resolved
 - desc: 大雷音寺守门老僧出现，实力深不可测，能挡住魔帝残魂附体的血煞老祖一击。
   id: f063
   planted_ch: 21
+  resolve_ch: 25
+  resolved_ch: 22
+  status: resolved
+- desc: 林风吞噬魔帝残魂的一丝本源之力，导致魔帝残魂虚弱，且林风体内残留魔帝力量，可能被魔帝追踪或影响。
+  id: f064
+  planted_ch: 22
+  resolve_ch: 30
+  status: open
+- desc: 苏瑶使用的符箓纹路与之前不同，更像是古老的封印符箓，暗示其家族底蕴或另有秘密。
+  id: f065
+  planted_ch: 22
   resolve_ch: 25
   status: open
 ---
