@@ -267,6 +267,26 @@ items:
   planted_ch: 17
   resolve_ch: 20
   status: open
+- desc: 第四道符箓（玉简）内含《九幽影步》传承，但林风未及细看，其完整作用未知。
+  id: f051
+  planted_ch: 18
+  resolve_ch: 25
+  status: open
+- desc: 魔帝残魂操控秘境崩塌，试图将林风拖入封印之地，利用其血脉解开封印。
+  id: f052
+  planted_ch: 18
+  resolve_ch: 25
+  status: open
+- desc: 林风体内业力值达到500点，第二次心魔劫将在三个月内降临，需前往西域大雷音寺获取《大日净世咒》化解。
+  id: f053
+  planted_ch: 18
+  resolve_ch: 30
+  status: open
+- desc: 西域佛门与中原修士不合，获取《大日净世咒》可能困难重重。
+  id: f054
+  planted_ch: 18
+  resolve_ch: 30
+  status: open
 ---
 
 # 伏笔表
