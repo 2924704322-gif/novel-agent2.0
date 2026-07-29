@@ -103,7 +103,8 @@ items:
   id: f020
   planted_ch: 5
   resolve_ch: 11
-  status: open
+  resolved_ch: 7
+  status: resolved
 - desc: 林风掌心出现黑色纹路，可能是某种诅咒或印记，与吞噬之力或魔帝残魂有关。
   id: f021
   planted_ch: 6
@@ -118,6 +119,21 @@ items:
   id: f023
   planted_ch: 6
   resolve_ch: 30
+  status: open
+- desc: 林风修炼《九转金身诀》后，掌心黑色纹路加深，可能与魔帝残魂或封印有关。
+  id: f024
+  planted_ch: 7
+  resolve_ch: 30
+  status: open
+- desc: 秦墨对封印的熟悉和兴奋眼神，暗示其隐藏目的。
+  id: f025
+  planted_ch: 7
+  resolve_ch: 11
+  status: open
+- desc: 灵石矿深处出现血红色眼睛，暗示存在未知危险或生物。
+  id: f026
+  planted_ch: 7
+  resolve_ch: 10
   status: open
 ---
 
