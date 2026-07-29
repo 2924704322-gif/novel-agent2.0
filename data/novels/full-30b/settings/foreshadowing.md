@@ -80,6 +80,17 @@ items:
   id: f015
   planted_ch: 6
   resolve_ch: 10
+  resolved_ch: 7
+  status: resolved
+- desc: 柳青提及东荒深处有一座废弃古修士洞府，有禁制保护，外人进不去。
+  id: f016
+  planted_ch: 7
+  resolve_ch: 10
+  status: open
+- desc: 血煞教探子尾随林风，等待其精疲力竭时出手夺取封印咒术。
+  id: f017
+  planted_ch: 7
+  resolve_ch: 10
   status: open
 ---
 
