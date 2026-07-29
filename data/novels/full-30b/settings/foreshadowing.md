@@ -141,6 +141,12 @@ items:
   id: f025
   planted_ch: 13
   resolve_ch: 24
+  resolved_ch: 14
+  status: resolved
+- desc: 化神残魂（守护者）指引林风前往东荒苍梧山脉的据点，那里有修复封印所需之物
+  id: f026
+  planted_ch: 14
+  resolve_ch: 20
   status: open
 ---
 
