@@ -389,10 +389,27 @@ items:
   id: f072
   planted_ch: 25
   resolve_ch: 30
-  status: open
+  resolved_ch: 26
+  status: resolved
 - desc: 魔帝残魂被封印在林风丹田深处，但仍在挣扎，可能破封。
   id: f073
   planted_ch: 25
+  resolve_ch: 30
+  resolved_ch: 26
+  status: resolved
+- desc: 混元诀为魔帝所创，林风修炼的每一丝力量都沾染魔帝气息，吞噬天劫之力实际在帮魔帝恢复。
+  id: f074
+  planted_ch: 26
+  resolve_ch: 30
+  status: open
+- desc: 南域出现血煞门余孽重组，寻找混元诀完整传承；天机阁主建议林风去西域大雷音寺取佛门至宝压制业力。
+  id: f075
+  planted_ch: 26
+  resolve_ch: 30
+  status: open
+- desc: 南域血雾山谷中，黑衣修士跪拜残破石碑，碑文刻有“混元归墟，魔帝重生”，暗示混元诀完整传承与魔帝复活有关。
+  id: f076
+  planted_ch: 26
   resolve_ch: 30
   status: open
 ---
