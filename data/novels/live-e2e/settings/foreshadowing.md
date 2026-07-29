@@ -25,6 +25,16 @@ items:
   planted_ch: 5
   resolve_ch: 10
   status: open
+- desc: 《炼天诀》吞噬灵力会倒退修为，但可通过灵石补充，暗示其需要海量资源。
+  id: f006
+  planted_ch: 1
+  resolve_ch: 10
+  status: open
+- desc: 荒古禁地封印着上古魔神残骸，林风得到的功法与封印有关。
+  id: f007
+  planted_ch: 1
+  resolve_ch: 10
+  status: open
 ---
 
 # 伏笔表
