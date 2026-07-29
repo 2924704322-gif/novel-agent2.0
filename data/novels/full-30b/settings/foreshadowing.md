@@ -187,6 +187,12 @@ items:
   id: f033
   planted_ch: 20
   resolve_ch: 23
+  resolved_ch: 21
+  status: resolved
+- desc: 遗迹第四层灵泉石室穹顶符文封印裂开，魔尊气息渗出，封印松动，但具体还能撑多久未知
+  id: f034
+  planted_ch: 21
+  resolve_ch: 25
   status: open
 ---
 
