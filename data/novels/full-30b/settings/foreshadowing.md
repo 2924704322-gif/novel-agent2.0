@@ -10,7 +10,8 @@ items:
   id: f002
   planted_ch: 10
   resolve_ch: 26
-  status: open
+  resolved_ch: 10
+  status: resolved
 - desc: 柳青的剑诀传承——来自遗迹中的上古剑仙，与封印咒术相辅相成。
   id: f003
   planted_ch: 9
@@ -105,6 +106,11 @@ items:
 - desc: 洞府深处有通道，石像鬼曾言“第三层……他在等你”，暗示后续探索和魔尊相关线索。
   id: f019
   planted_ch: 9
+  resolve_ch: 12
+  status: open
+- desc: 第三层有疗伤灵泉，但‘他在等你’暗示魔尊相关线索。
+  id: f020
+  planted_ch: 10
   resolve_ch: 12
   status: open
 ---
