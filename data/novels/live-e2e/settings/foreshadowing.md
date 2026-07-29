@@ -52,6 +52,11 @@ items:
   planted_ch: 3
   resolve_ch: 9
   status: open
+- desc: 黑衣人警告林风无法驾驭身上的东西（炼天诀和暗红灵气），暗示功法或灵气有更大秘密或危险。
+  id: f011
+  planted_ch: 4
+  resolve_ch: 10
+  status: open
 ---
 
 # 伏笔表
