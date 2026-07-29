@@ -107,11 +107,23 @@ items:
   id: f019
   planted_ch: 9
   resolve_ch: 12
-  status: open
+  resolved_ch: 11
+  status: resolved
 - desc: 第三层有疗伤灵泉，但‘他在等你’暗示魔尊相关线索。
   id: f020
   planted_ch: 10
   resolve_ch: 12
+  resolved_ch: 11
+  status: resolved
+- desc: 林风的记忆被封印，需去中州万宝楼寻找万年灵乳才能解开。
+  id: f021
+  planted_ch: 11
+  resolve_ch: 25
+  status: open
+- desc: 魔尊封印只能撑三年，需集齐九枚上古灵石并学会封印咒术第四重。
+  id: f022
+  planted_ch: 11
+  resolve_ch: 30
   status: open
 ---
 
