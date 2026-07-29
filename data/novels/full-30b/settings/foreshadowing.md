@@ -58,7 +58,8 @@ items:
   id: f011
   planted_ch: 3
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 石像鬼临终说“第三层……他在等你”，暗示遗迹第三层有重要人物或存在等待林风。
   id: f012
   planted_ch: 4
@@ -93,10 +94,17 @@ items:
   id: f017
   planted_ch: 7
   resolve_ch: 10
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 血煞教黑袍人声称山脉遍布眼线，林风与柳青难以逃脱，后续可能遭遇追杀。
   id: f018
   planted_ch: 8
+  resolve_ch: 12
+  resolved_ch: 9
+  status: resolved
+- desc: 洞府深处有通道，石像鬼曾言“第三层……他在等你”，暗示后续探索和魔尊相关线索。
+  id: f019
+  planted_ch: 9
   resolve_ch: 12
   status: open
 ---
