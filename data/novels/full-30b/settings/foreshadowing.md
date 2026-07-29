@@ -181,6 +181,12 @@ items:
   id: f032
   planted_ch: 19
   resolve_ch: 25
+  resolved_ch: 20
+  status: resolved
+- desc: 封印枢纽只能再撑三天，需在三天内找到下一枚上古灵石并学会封印咒术第四重，否则魔尊脱困
+  id: f033
+  planted_ch: 20
+  resolve_ch: 23
   status: open
 ---
 
