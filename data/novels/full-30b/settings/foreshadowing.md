@@ -58,7 +58,8 @@ items:
   id: f010
   planted_ch: 2
   resolve_ch: 25
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 黑袍男子得知林风身怀封印咒术，前往禁地，意图不明。
   id: f011
   planted_ch: 3
