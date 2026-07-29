@@ -14,6 +14,7 @@
 
 ## 已知未回收伏笔（判断 resolve 时参照其 id）
 {{foreshadowing}}
+{{finale_directive}}
 
 ## 本章正文（第 {{chapter}} 章）
 {{chapter_text}}

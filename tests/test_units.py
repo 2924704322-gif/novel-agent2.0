@@ -48,7 +48,8 @@ def t_render_prompt_ok():
     from src.agents.prompt_loader import render_prompt
 
     out = render_prompt(
-        "summarizer", chapter="3", chapter_text="正文内容", foreshadowing="（无）"
+        "summarizer", chapter="3", chapter_text="正文内容", foreshadowing="（无）",
+        finale_directive="",
     )
     assert "正文内容" in out and "{{" not in out
 

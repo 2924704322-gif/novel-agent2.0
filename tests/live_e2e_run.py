@@ -69,7 +69,14 @@ def main() -> None:
         "total_chapters": args.chapters,
         "target_words": args.words,
     }
-    result = graph.invoke(initial, config)
+    # 断点续跑：若已有 checkpoint 状态且未完成，则以 None 恢复（不重启大纲）。
+    snapshot = graph.get_state(config)
+    if snapshot.values and not snapshot.values.get("done"):
+        print(f"[e2e] 检测到断点，从第 {snapshot.values.get('current_chapter', '?')} 章恢复",
+              flush=True)
+        result = graph.invoke(None, config)
+    else:
+        result = graph.invoke(initial, config)
     while "__interrupt__" in result:
         payload = result["__interrupt__"][0].value
         decision = _auto_decision(payload)

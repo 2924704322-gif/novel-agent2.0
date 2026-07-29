@@ -110,6 +110,8 @@ class MemoryManager:
         chapter_outline: str,
         characters: list[str],
         top_k: int = 4,
+        total_chapters: int = 0,
+        is_finale: bool = False,
     ) -> ChapterContext:
         """以本章大纲为 Query 的四维检索（计划书 §2.5）。"""
         ctx = ChapterContext(chapter=chapter, outline=chapter_outline)
@@ -167,10 +169,19 @@ class MemoryManager:
             for item in doc.metadata.get("items", []) or []:
                 if not isinstance(item, dict) or item.get("status") == "resolved":
                     continue
+                # 仅暴露"已埋设"的伏笔：planted_ch > 当前章的属未来计划伏笔，
+                # 尚不存在于正文，若列出会诱导 Summarizer 提前误判回收
+                # （产生 resolved_ch < planted_ch 的脏数据），故过滤。
+                planted_ch = item.get("planted_ch") or 0
+                if planted_ch and planted_ch > chapter:
+                    continue
                 ctx.unresolved_foreshadowing.append(item)
                 resolve_ch = item.get("resolve_ch")
+                # 完结章：强制把所有仍未回收的已埋设伏笔纳入"务必回收"清单（完本收尾扫描）
+                if is_finale:
+                    ctx.due_foreshadowing.append(item)
                 # 已到/即将到预期回收章，主动提醒 Writer 尽快回收
-                if resolve_ch and chapter >= resolve_ch - FORESHADOW_DUE_WINDOW:
+                elif resolve_ch and chapter >= resolve_ch - FORESHADOW_DUE_WINDOW:
                     ctx.due_foreshadowing.append(item)
 
         # ④ 世界观规则混合召回
@@ -188,6 +199,7 @@ class MemoryManager:
         summary_content: str,
         character_updates: dict[str, dict],
         foreshadow_ops: list[dict],
+        total_chapters: int = 0,
     ) -> None:
         """人审通过后的记忆回写：摘要入库 + 角色状态更新 + 伏笔表更新 + 重嵌入。"""
         # 1) 摘要 MD 落盘并嵌入
@@ -220,11 +232,13 @@ class MemoryManager:
 
         # 3) 伏笔表更新（埋设 planted / 回收 resolved）
         if foreshadow_ops:
-            self._apply_foreshadow_ops(chapter, foreshadow_ops)
+            self._apply_foreshadow_ops(chapter, foreshadow_ops, total_chapters)
 
         self.store.mark_synced([sum_rel])
 
-    def _apply_foreshadow_ops(self, chapter: int, ops: list[dict]) -> None:
+    def _apply_foreshadow_ops(
+        self, chapter: int, ops: list[dict], total_chapters: int = 0
+    ) -> None:
         fs_rel = "settings/foreshadowing.md"
         if self.store.exists(fs_rel):
             doc = self.store.read(fs_rel)
@@ -233,24 +247,50 @@ class MemoryManager:
         else:
             meta, content = {}, "# 伏笔表\n\n结构化条目见 frontmatter items。"
         items: list[dict] = list(meta.get("items", []) or [])
+        existing_descs = {
+            (i.get("desc") or "").strip() for i in items if isinstance(i, dict)
+        }
+        # 末章窗口内新种伏笔已无回收空间，直接拒绝（避免稀释回收率分母）
+        final_window = total_chapters and chapter >= total_chapters - 1
 
         for op in ops:
             action = op.get("action")
             if action == "plant":
+                desc = (op.get("desc") or "").strip()
+                # 去重：同一 desc 已存在则跳过（Summarizer 常把既有伏笔当新伏笔重种）
+                if not desc or desc in existing_descs:
+                    continue
+                if final_window:
+                    continue
+                resolve_ch = op.get("resolve_ch")
+                # 回收章缺失或超出总章数时钳制到合理范围（默认埋设后 3 章、上限总章数）
+                if not isinstance(resolve_ch, int) or resolve_ch <= chapter:
+                    resolve_ch = chapter + 3
+                if total_chapters and resolve_ch > total_chapters:
+                    resolve_ch = total_chapters
                 items.append(
                     {
                         "id": op.get("id") or f"f{len(items) + 1:03d}",
-                        "desc": op.get("desc", ""),
+                        "desc": desc,
                         "planted_ch": chapter,
-                        "resolve_ch": op.get("resolve_ch"),
+                        "resolve_ch": resolve_ch,
                         "status": "open",
                     }
                 )
+                existing_descs.add(desc)
             elif action == "resolve":
                 for item in items:
-                    if item.get("id") == op.get("id"):
-                        item["status"] = "resolved"
-                        item["resolved_ch"] = chapter
+                    if item.get("id") != op.get("id"):
+                        continue
+                    # 合法性校验：只回收"已埋设且尚未回收"的伏笔，
+                    # 拒绝 planted_ch > 当前章的非法回收（防 resolved_ch < planted_ch 脏数据）
+                    if item.get("status") == "resolved":
+                        break
+                    if (item.get("planted_ch") or 0) > chapter:
+                        break
+                    item["status"] = "resolved"
+                    item["resolved_ch"] = chapter
+                    break
         meta["items"] = items
         self.store.write(
             fs_rel, content, meta, commit_message=f"ch-{chapter:03d} 伏笔表更新"

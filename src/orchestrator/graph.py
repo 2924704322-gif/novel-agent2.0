@@ -83,10 +83,13 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
             raise RuntimeError(f"大纲中不存在第 {chapter} 章的计划")
         # 人工可能直接编辑过设定/摘要 MD：检测并重嵌入
         pipe.memory.sync_changed()
+        total = state["total_chapters"]
         ctx = pipe.memory.retrieve_context(
             chapter=chapter,
             chapter_outline=f"《{plan['title']}》{plan['outline']}",
             characters=plan.get("characters", []),
+            total_chapters=total,
+            is_finale=chapter >= total,
         )
         logger.info(
             "第 %d 章上下文组装完成（近期摘要%d/远期%d/角色%d/伏笔%d/世界观%d）",
@@ -210,7 +213,9 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
         volume = state["current_volume"]
         ctx = ChapterContext(**state["chapter_ctx"])
         summary = pipe.summarizer.summarize(
-            chapter, state["draft_text"], ctx.unresolved_foreshadowing
+            chapter, state["draft_text"], ctx.unresolved_foreshadowing,
+            total_chapters=state["total_chapters"],
+            is_finale=chapter >= state["total_chapters"],
         )
         pipe.memory.writeback_chapter(
             chapter=chapter,
@@ -218,6 +223,7 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
             summary_content=summary.summary,
             character_updates={u.name: u.updates for u in summary.character_updates},
             foreshadow_ops=[op.model_dump() for op in summary.foreshadow_ops],
+            total_chapters=state["total_chapters"],
         )
         # 章节 frontmatter 终态更新
         review = ReviewOutput.model_validate(state["review"]) if state.get("review") else None

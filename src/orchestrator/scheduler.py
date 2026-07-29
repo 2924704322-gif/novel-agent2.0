@@ -157,12 +157,15 @@ def draft_volume(pipe, state: NovelState, volume: int,
                  store_lock: Optional[threading.Lock] = None) -> list[dict]:
     """顺序起草某卷全部章节（卷内串行以保证连贯性），返回草稿记录列表。"""
     outline = state["outline"]
+    total = state.get("total_chapters", 0)
     records: list[dict] = []
     for plan in chapters_of_volume(outline, volume):
         ctx = pipe.memory.retrieve_context(
             chapter=plan["chapter"],
             chapter_outline=f"《{plan['title']}》{plan['outline']}",
             characters=plan.get("characters", []),
+            total_chapters=total,
+            is_finale=bool(total) and plan["chapter"] >= total,
         )
         records.append(draft_chapter(pipe, plan, ctx, store_lock=store_lock))
     return records
