@@ -25,7 +25,8 @@ items:
   id: f005
   planted_ch: 6
   resolve_ch: 25
-  status: open
+  resolved_ch: 6
+  status: resolved
 - desc: 魔帝残魂的阴谋：他是否在引导林风解开封印？
   id: f006
   planted_ch: 14
@@ -55,7 +56,8 @@ items:
   id: f011
   planted_ch: 1
   resolve_ch: 30
-  status: open
+  resolved_ch: 6
+  status: resolved
 - desc: 混元诀为何出现在山洞？与上古封印有何关联？
   id: f012
   planted_ch: 1
@@ -101,6 +103,21 @@ items:
   id: f020
   planted_ch: 5
   resolve_ch: 11
+  status: open
+- desc: 林风掌心出现黑色纹路，可能是某种诅咒或印记，与吞噬之力或魔帝残魂有关。
+  id: f021
+  planted_ch: 6
+  resolve_ch: 30
+  status: open
+- desc: 魔帝残魂称林风血脉是解开封印的钥匙，暗示林风身世与封印直接相关。
+  id: f022
+  planted_ch: 6
+  resolve_ch: 25
+  status: open
+- desc: 第一道符箓解开后，石门后出现无尽黑暗和蠕动之物，魔帝残魂苏醒。
+  id: f023
+  planted_ch: 6
+  resolve_ch: 30
   status: open
 ---
 
