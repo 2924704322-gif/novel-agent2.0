@@ -164,6 +164,17 @@ items:
   id: f029
   planted_ch: 17
   resolve_ch: 20
+  resolved_ch: 18
+  status: resolved
+- desc: 赵乾被封印记忆和修为后推入裂缝，裂缝深处传来低沉的咆哮，遗迹深处的某种存在被惊动
+  id: f030
+  planted_ch: 18
+  resolve_ch: 25
+  status: open
+- desc: 第三层守护者已被彻底惊醒，林风和柳青即将面对更强大的威胁
+  id: f031
+  planted_ch: 18
+  resolve_ch: 19
   status: open
 ---
 
