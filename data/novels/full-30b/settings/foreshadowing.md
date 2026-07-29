@@ -227,6 +227,11 @@ items:
   resolve_ch: 30
   resolved_ch: 25
   status: resolved
+- desc: 残魂老者身份及完整封印咒术的来历，以及他为何沉睡三万年，是否与上古封印有关。
+  id: f039
+  planted_ch: 26
+  resolve_ch: 30
+  status: open
 ---
 
 # 伏笔表
