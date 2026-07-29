@@ -16,7 +16,8 @@ items:
   id: f003
   planted_ch: 8
   resolve_ch: 24
-  status: open
+  resolved_ch: 27
+  status: resolved
 - desc: 混元诀的代价：业力积累会导致心魔劫，如何化解？
   id: f004
   planted_ch: 1
@@ -411,6 +412,21 @@ items:
   id: f076
   planted_ch: 26
   resolve_ch: 30
+  status: open
+- desc: 林风吞噬元婴修士后，发现对方体内有魔帝残念，与封印中的魔帝残魂同源，暗示魔帝在暗中操控血煞门余孽和赵无极的背叛。
+  id: f077
+  planted_ch: 27
+  resolve_ch: 30
+  status: open
+- desc: 林风金丹碎裂，根基崩溃，业力值1200点，心魔劫即将降临，但修为突破至元婴一层，后续可能面临修为倒退或心魔劫爆发。
+  id: f078
+  planted_ch: 27
+  resolve_ch: 30
+  status: open
+- desc: 林风决定前往中域天机阁寻求消灭魔帝残魂的方法，魔帝残魂警告天机阁可能另有图谋，暗示天机阁立场不明。
+  id: f079
+  planted_ch: 27
+  resolve_ch: 28
   status: open
 ---
 
