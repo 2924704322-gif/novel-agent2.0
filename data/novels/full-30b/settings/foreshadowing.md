@@ -68,6 +68,12 @@ items:
   id: f013
   planted_ch: 4
   resolve_ch: 10
+  resolved_ch: 5
+  status: resolved
+- desc: 血煞教李鬼盯上林风的上古灵石和封印功法，并扬言迟早得到，埋下后续冲突伏笔。
+  id: f014
+  planted_ch: 5
+  resolve_ch: 10
   status: open
 ---
 
