@@ -4,7 +4,8 @@ items:
   id: f001
   planted_ch: 4
   resolve_ch: 23
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 秦墨的真实身份：他为何对封印如此了解？背后组织是什么？
   id: f002
   planted_ch: 3
@@ -85,6 +86,11 @@ items:
   id: f017
   planted_ch: 3
   resolve_ch: 11
+  status: open
+- desc: 林风身世：二十年前天机阁神秘人将婴儿林风交给青云宗，其血脉与上古封印有关。
+  id: f018
+  planted_ch: 4
+  resolve_ch: 23
   status: open
 ---
 
