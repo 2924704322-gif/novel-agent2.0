@@ -50,6 +50,16 @@ items:
   planted_ch: 21
   resolve_ch: 25
   status: open
+- desc: 山洞石门后封印着什么？叹息声是谁发出的？
+  id: f011
+  planted_ch: 1
+  resolve_ch: 30
+  status: open
+- desc: 混元诀为何出现在山洞？与上古封印有何关联？
+  id: f012
+  planted_ch: 1
+  resolve_ch: 25
+  status: open
 ---
 
 # 伏笔表
