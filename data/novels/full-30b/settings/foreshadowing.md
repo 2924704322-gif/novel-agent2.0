@@ -130,6 +130,17 @@ items:
   id: f023
   planted_ch: 12
   resolve_ch: 18
+  resolved_ch: 13
+  status: resolved
+- desc: 万宝楼掌柜暗中相助林风，其真实身份和目的成谜
+  id: f024
+  planted_ch: 13
+  resolve_ch: 26
+  status: open
+- desc: 青云宗宗主对林风的封印之力感兴趣，可能另有图谋
+  id: f025
+  planted_ch: 13
+  resolve_ch: 24
   status: open
 ---
 
