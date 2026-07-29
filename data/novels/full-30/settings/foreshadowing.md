@@ -235,6 +235,26 @@ items:
   planted_ch: 15
   resolve_ch: 25
   status: open
+- desc: 天机阁主提及二十年前有人用天字密函留下保护林风的指令，但档案被销毁，发信人身份未知。
+  id: f045
+  planted_ch: 16
+  resolve_ch: 28
+  status: open
+- desc: 天机阁主指出林风修炼的功法与凤鸣宗传承有渊源，凤鸣宗一夜覆灭，遗址沉入秘境。
+  id: f046
+  planted_ch: 16
+  resolve_ch: 25
+  status: open
+- desc: 林风获得半块凤凰令，需凑齐一对才能打开凤鸣宗传承宝库。
+  id: f047
+  planted_ch: 16
+  resolve_ch: 25
+  status: open
+- desc: 血煞门精英弟子出现在秘境入口，威胁林风，暗示秘境中会有冲突。
+  id: f048
+  planted_ch: 16
+  resolve_ch: 20
+  status: open
 ---
 
 # 伏笔表
