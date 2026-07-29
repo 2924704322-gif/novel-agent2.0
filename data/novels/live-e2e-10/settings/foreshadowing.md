@@ -130,11 +130,23 @@ items:
   id: f022
   planted_ch: 9
   resolve_ch: 12
-  status: open
+  resolved_ch: 10
+  status: resolved
 - desc: 青玄怀疑柳霜修为不止筑基初期，暗示其身份或实力有隐藏。
   id: f023
   planted_ch: 9
   resolve_ch: 12
+  resolved_ch: 10
+  status: resolved
+- desc: 柳霜请求林风帮忙寻找万灵鼎碎片，但未说明用途，暗示其目的或身份不简单。
+  id: f024
+  planted_ch: 10
+  resolve_ch: null
+  status: open
+- desc: 赵烈投靠血煞魔宫，受命跟踪林风并夺取功法，为后续冲突埋下伏笔。
+  id: f025
+  planted_ch: 10
+  resolve_ch: null
   status: open
 ---
 
