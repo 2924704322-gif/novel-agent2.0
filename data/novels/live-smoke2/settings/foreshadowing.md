@@ -45,6 +45,11 @@ items:
   planted_ch: 11
   resolve_ch: 17
   status: open
+- desc: 血煞门内门弟子发现《混元诀》气息，产生贪念，可能追踪林风。
+  id: f010
+  planted_ch: 1
+  resolve_ch: 10
+  status: open
 ---
 
 # 伏笔表
