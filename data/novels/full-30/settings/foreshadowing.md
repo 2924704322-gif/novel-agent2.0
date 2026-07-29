@@ -427,6 +427,17 @@ items:
   id: f079
   planted_ch: 27
   resolve_ch: 28
+  resolved_ch: 28
+  status: resolved
+- desc: 南域血雾山谷石碑炸裂，涌出魔气，碑文刻有“混元归墟，魔帝重生”，暗示魔帝已在别处暗中复苏，林风封印的魔帝残魂可能只是诱饵。
+  id: f080
+  planted_ch: 28
+  resolve_ch: 30
+  status: open
+- desc: 林风父亲曾用同样方法封印魔帝残魂但失败，因血脉不够纯粹；林风是精心挑选的继承者，血脉是封印关键。
+  id: f081
+  planted_ch: 28
+  resolve_ch: 30
   status: open
 ---
 
