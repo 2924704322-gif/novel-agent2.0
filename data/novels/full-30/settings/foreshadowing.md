@@ -249,10 +249,22 @@ items:
   id: f047
   planted_ch: 16
   resolve_ch: 25
-  status: open
+  resolved_ch: 17
+  status: resolved
 - desc: 血煞门精英弟子出现在秘境入口，威胁林风，暗示秘境中会有冲突。
   id: f048
   planted_ch: 16
+  resolve_ch: 20
+  resolved_ch: 17
+  status: resolved
+- desc: 林风获得阵法术传承，但手法生疏，无法发挥威力。
+  id: f049
+  planted_ch: 17
+  resolve_ch: 25
+  status: open
+- desc: 秘境被引爆，林风被困，空间崩塌。
+  id: f050
+  planted_ch: 17
   resolve_ch: 20
   status: open
 ---
