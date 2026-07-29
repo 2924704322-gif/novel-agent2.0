@@ -40,6 +40,17 @@ items:
   id: f008
   planted_ch: 2
   resolve_ch: 5
+  resolved_ch: 3
+  status: resolved
+- desc: 矿场下的封印阵与荒古禁地封印有关联，暗红色灵气与黑色巨兽气息相似，暗示矿场下封印着可怕东西。
+  id: f009
+  planted_ch: 3
+  resolve_ch: 8
+  status: open
+- desc: 柳青对林风功法的关注，暗示她与封印或上古秘辛有深层联系。
+  id: f010
+  planted_ch: 3
+  resolve_ch: 9
   status: open
 ---
 
