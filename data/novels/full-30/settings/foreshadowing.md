@@ -152,7 +152,8 @@ items:
   id: f028
   planted_ch: 8
   resolve_ch: 20
-  status: open
+  resolved_ch: 24
+  status: resolved
 - desc: 上一代青云宗宗主被赵无极关押在地牢二十年，其身份和目的未知。
   id: f029
   planted_ch: 9
@@ -362,6 +363,16 @@ items:
 - desc: 残魂告知魔帝残魂弱点在心口本源，吞噬本源可彻底消灭魔帝。
   id: f068
   planted_ch: 23
+  resolve_ch: 30
+  status: open
+- desc: 第八道符箓被血煞老祖在北域冰渊解开，封印只剩最后一道，魔帝即将降临。
+  id: f069
+  planted_ch: 24
+  resolve_ch: 30
+  status: open
+- desc: 林风通过黑色玉佩发现第八道光点在西域大雷音寺，但实际在北域被解开，暗示玉佩地图可能被误导或另有玄机。
+  id: f070
+  planted_ch: 24
   resolve_ch: 30
   status: open
 ---
