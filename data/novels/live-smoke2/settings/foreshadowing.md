@@ -34,12 +34,14 @@ items:
   id: f007
   planted_ch: 3
   resolve_ch: 10
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 赵昊投靠血煞门，成为内应。
   id: f008
   planted_ch: 7
   resolve_ch: 13
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 灵虚长老曾因胆怯逃避守护者责任。
   id: f009
   planted_ch: 11
@@ -48,6 +50,16 @@ items:
 - desc: 血煞门内门弟子发现《混元诀》气息，产生贪念，可能追踪林风。
   id: f010
   planted_ch: 1
+  resolve_ch: 10
+  status: open
+- desc: 林风丹田有异物共鸣，疑似与《混元诀》或封印之塔有关
+  id: f011
+  planted_ch: 2
+  resolve_ch: 19
+  status: open
+- desc: 赵昊计划让林风死于北域荒原的赤焰蛇，若生还则亲自截杀
+  id: f012
+  planted_ch: 2
   resolve_ch: 10
   status: open
 ---
