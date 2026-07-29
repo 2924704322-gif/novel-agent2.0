@@ -175,6 +175,12 @@ items:
   id: f031
   planted_ch: 18
   resolve_ch: 19
+  resolved_ch: 19
+  status: resolved
+- desc: 血煞教教主分身夺走封印咒术完整图谱，其目的和下一步行动成谜
+  id: f032
+  planted_ch: 19
+  resolve_ch: 25
   status: open
 ---
 
