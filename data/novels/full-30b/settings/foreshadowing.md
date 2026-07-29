@@ -46,11 +46,17 @@ items:
   id: f009
   planted_ch: 2
   resolve_ch: 28
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 青云宗密室铜镜震动，神秘声音下令调查修炼封印咒术的外门弟子。
   id: f010
   planted_ch: 2
   resolve_ch: 25
+  status: open
+- desc: 黑袍男子得知林风身怀封印咒术，前往禁地，意图不明。
+  id: f011
+  planted_ch: 3
+  resolve_ch: 10
   status: open
 ---
 
