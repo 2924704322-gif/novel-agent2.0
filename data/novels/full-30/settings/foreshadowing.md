@@ -287,6 +287,16 @@ items:
   planted_ch: 18
   resolve_ch: 30
   status: open
+- desc: 混元诀能吞噬佛门功法力量，转化为温和力量压制业力，但导致修为不稳、金丹出现裂纹。
+  id: f055
+  planted_ch: 19
+  resolve_ch: 30
+  status: open
+- desc: 血煞老祖出现在西域大雷音寺，气息比上次强数倍，封印已解开五道，声称等候林风多时。
+  id: f056
+  planted_ch: 19
+  resolve_ch: 25
+  status: open
 ---
 
 # 伏笔表
