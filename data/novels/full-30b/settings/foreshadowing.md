@@ -20,7 +20,8 @@ items:
   id: f004
   planted_ch: 2
   resolve_ch: 28
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 青云宗宗主的野心——他想借助魔尊力量统治大陆，最终失败。
   id: f005
   planted_ch: 3
@@ -39,6 +40,16 @@ items:
 - desc: 上古灵石的作用——九块灵石可加固封印，也是开启更深层遗迹的钥匙。
   id: f008
   planted_ch: 4
+  resolve_ch: 25
+  status: open
+- desc: 古玉中浮现苍梧山脉封印遗迹地图，林风决定前往，但修为不足。
+  id: f009
+  planted_ch: 2
+  resolve_ch: 28
+  status: open
+- desc: 青云宗密室铜镜震动，神秘声音下令调查修炼封印咒术的外门弟子。
+  id: f010
+  planted_ch: 2
   resolve_ch: 25
   status: open
 ---
