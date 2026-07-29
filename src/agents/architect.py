@@ -116,7 +116,42 @@ class Architect:
         out = chat_structured(
             self._registry, ROLE, [ChatMessage("user", prompt)], OutlineOutput
         )
+        out = self._ensure_chapter_count(out, prompt, total_chapters)
         self.save_outline(out)
+        return out
+
+    @staticmethod
+    def _chapter_count(out: OutlineOutput) -> int:
+        return sum(len(v.chapters) for v in out.volumes)
+
+    def _ensure_chapter_count(
+        self, out: OutlineOutput, base_prompt: str, total_chapters: int
+    ) -> OutlineOutput:
+        """校验大纲章节总数是否等于 total_chapters；不符则携差异重生成一次，仍不符则报错。
+
+        LLM 有时无视章节数要求（如只产出 5 章），会导致后续 assemble_context 因缺章崩溃。
+        """
+        got = self._chapter_count(out)
+        if got == total_chapters:
+            return out
+        logger.warning(
+            "Architect 大纲章节数=%d，与要求 %d 不符，携差异重新生成一次", got, total_chapters
+        )
+        repair = (
+            f"{base_prompt}\n\n## 修正要求（上一次生成不合格）\n"
+            f"上次只产出了 {got} 章，但全书必须恰好 {total_chapters} 章。"
+            f"请重新输出完整大纲：章号从 1 连续编号到 {total_chapters}，"
+            f"各卷章节数之和严格等于 {total_chapters}，不得跳号或省略。"
+        )
+        out = chat_structured(
+            self._registry, ROLE, [ChatMessage("user", repair)], OutlineOutput
+        )
+        got = self._chapter_count(out)
+        if got != total_chapters:
+            raise RuntimeError(
+                f"Architect 两次生成均未满足章节数要求：得到 {got} 章，要求 {total_chapters} 章"
+            )
+        logger.info("Architect 大纲重生成成功：%d 章", got)
         return out
 
     def save_outline(self, out: OutlineOutput) -> None:
