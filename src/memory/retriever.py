@@ -161,5 +161,28 @@ class VectorIndex:
                 break
         return hits
 
+    def get_corpus(
+        self, kind: Optional[str] = None, max_chapter: Optional[int] = None
+    ) -> list[RetrievedChunk]:
+        """导出（过滤后的）全部块，供 BM25 等稀疏检索建库（M2 混合检索）。"""
+        conditions: list[dict] = []
+        if kind:
+            conditions.append({"kind": kind})
+        if max_chapter is not None:
+            conditions.append({"chapter": {"$lte": max_chapter}})
+        where: Optional[dict] = None
+        if len(conditions) == 1:
+            where = conditions[0]
+        elif conditions:
+            where = {"$and": conditions}
+        kwargs: dict = {"include": ["documents", "metadatas"]}
+        if where:
+            kwargs["where"] = where
+        res = self._collection.get(**kwargs)
+        return [
+            RetrievedChunk(text=doc, metadata=dict(meta), distance=0.0)
+            for doc, meta in zip(res["documents"], res["metadatas"])
+        ]
+
     def count(self) -> int:
         return self._collection.count()

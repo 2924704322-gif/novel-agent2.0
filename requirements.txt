@@ -11,6 +11,9 @@ anthropic>=0.40
 
 # 记忆层
 chromadb>=1.0
+# 混合检索（M2）：BM25 稀疏召回 + 中文分词
+rank_bm25>=0.2.2
+jieba>=0.42
 
 # MD 处理
 python-frontmatter>=1.1

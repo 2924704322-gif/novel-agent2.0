@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from src.memory.hybrid import HybridRetriever
 from src.memory.md_store import MdDocument, MdStore
 from src.memory.retriever import VectorIndex
 from src.utils.logger import get_logger
@@ -14,6 +15,9 @@ logger = get_logger(__name__)
 RECENT_WINDOW = 5  # 最近 N 章视为"近期"
 RECENT_SUMMARY_CHARS = 500
 FAR_SUMMARY_CHARS = 100
+
+# 伏笔主动召回（M2 / T2.4）：距预期回收章 ≤N 章时视为"临期"，注入紧急提醒
+FORESHADOW_DUE_WINDOW = 2
 
 
 def kind_for_path(rel_path: str) -> str:
@@ -45,9 +49,10 @@ class ChapterContext:
     chapter: int
     outline: str = ""                       # 本章大纲
     recent_summaries: list[str] = field(default_factory=list)   # 短期记忆（分级）
-    related_summaries: list[str] = field(default_factory=list)  # ①远期摘要向量召回
+    related_summaries: list[str] = field(default_factory=list)  # ①远期摘要（混合召回）
     character_states: dict[str, str] = field(default_factory=dict)  # ②出场角色状态
     unresolved_foreshadowing: list[dict] = field(default_factory=list)  # ③未回收伏笔
+    due_foreshadowing: list[dict] = field(default_factory=list)  # ③b 临期/超期伏笔（主动召回）
     worldview_rules: list[str] = field(default_factory=list)    # ④世界观规则
 
 
@@ -57,6 +62,7 @@ class MemoryManager:
     def __init__(self, store: MdStore, index: VectorIndex):
         self.store = store
         self.index = index
+        self.hybrid = HybridRetriever(index)
 
     # ---------- 索引维护 ----------
 
@@ -66,6 +72,7 @@ class MemoryManager:
             return 0
         doc = self.store.read(rel_path)
         n = self.index.upsert_document(doc, kind)
+        self.hybrid.invalidate()
         logger.debug("已嵌入 %s（%d 块，kind=%s）", rel_path, n, kind)
         return n
 
@@ -81,6 +88,7 @@ class MemoryManager:
                 total += self.index.upsert_document(doc, kind)
             synced.append(rel)
         self.store.mark_synced(synced)
+        self.hybrid.invalidate()
         logger.info("索引重建完成：%d 个向量块", total)
         return total
 
@@ -121,9 +129,13 @@ class MemoryManager:
                 f"【第{ch}章摘要】{doc.content.strip()[:limit]}"
             )
 
-        # ① 远期章节摘要向量召回（排除近期窗口已直读的）
-        for hit in self.index.query(
-            chapter_outline, top_k=top_k, kind="summary", max_chapter=chapter - 1
+        # ① 远期章节摘要混合召回（向量+BM25 融合 + 时间衰减，排除近期窗口已直读的）
+        for hit in self.hybrid.query(
+            chapter_outline,
+            top_k=top_k,
+            kind="summary",
+            max_chapter=chapter - 1,
+            current_chapter=chapter,
         ):
             hit_ch = hit.metadata.get("chapter", 0)
             if hit_ch and chapter - hit_ch <= RECENT_WINDOW:
@@ -148,16 +160,21 @@ class MemoryManager:
             else:
                 ctx.character_states[name] = "（无档案，可能为新角色）"
 
-        # ③ 未回收伏笔：读取伏笔表 frontmatter items
+        # ③ 未回收伏笔：读取伏笔表 frontmatter items；④b 临期/超期伏笔主动召回（T2.4）
         fs_rel = "settings/foreshadowing.md"
         if self.store.exists(fs_rel):
             doc = self.store.read(fs_rel)
             for item in doc.metadata.get("items", []) or []:
-                if isinstance(item, dict) and item.get("status") != "resolved":
-                    ctx.unresolved_foreshadowing.append(item)
+                if not isinstance(item, dict) or item.get("status") == "resolved":
+                    continue
+                ctx.unresolved_foreshadowing.append(item)
+                resolve_ch = item.get("resolve_ch")
+                # 已到/即将到预期回收章，主动提醒 Writer 尽快回收
+                if resolve_ch and chapter >= resolve_ch - FORESHADOW_DUE_WINDOW:
+                    ctx.due_foreshadowing.append(item)
 
-        # ④ 世界观规则向量召回
-        for hit in self.index.query(chapter_outline, top_k=top_k, kind="worldview"):
+        # ④ 世界观规则混合召回
+        for hit in self.hybrid.query(chapter_outline, top_k=top_k, kind="worldview"):
             ctx.worldview_rules.append(hit.text)
 
         return ctx

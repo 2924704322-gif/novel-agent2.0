@@ -26,5 +26,8 @@
 ## 未回收伏笔
 {{foreshadowing}}
 
+## ⚠ 临期伏笔（已到预期回收章，本章务必推进或回收）
+{{due_foreshadowing}}
+
 ## 世界观规则（与本章相关）
 {{worldview_rules}}

@@ -71,6 +71,7 @@ class Writer:
             related_summaries=_fmt_list(ctx.related_summaries),
             character_states=_fmt_characters(ctx.character_states),
             foreshadowing=_fmt_foreshadowing(ctx.unresolved_foreshadowing),
+            due_foreshadowing=_fmt_foreshadowing(ctx.due_foreshadowing),
             worldview_rules=_fmt_list(ctx.worldview_rules),
         )
         mode = "重写" if revision_notes else "初稿"
