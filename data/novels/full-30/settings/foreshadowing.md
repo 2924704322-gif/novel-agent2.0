@@ -173,7 +173,8 @@ items:
   id: f032
   planted_ch: 11
   resolve_ch: 25
-  status: open
+  resolved_ch: 23
+  status: resolved
 - desc: 冰渊下的第二道符箓封印着一卷炼丹术传承，来自上古丹宗。
   id: f033
   planted_ch: 11
@@ -347,6 +348,21 @@ items:
   id: f065
   planted_ch: 22
   resolve_ch: 25
+  status: open
+- desc: 林风金丹留下冰纹状裂纹，根基不稳，灵力从裂缝中流失，可能影响后续突破或战斗。
+  id: f066
+  planted_ch: 23
+  resolve_ch: 30
+  status: open
+- desc: 上古残魂提及吞噬魔帝残魂可取而代之，但九死一生，林风选择此路。
+  id: f067
+  planted_ch: 23
+  resolve_ch: 30
+  status: open
+- desc: 残魂告知魔帝残魂弱点在心口本源，吞噬本源可彻底消灭魔帝。
+  id: f068
+  planted_ch: 23
+  resolve_ch: 30
   status: open
 ---
 
