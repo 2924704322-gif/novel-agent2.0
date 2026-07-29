@@ -47,7 +47,8 @@ items:
   id: f009
   planted_ch: 19
   resolve_ch: 26
-  status: open
+  resolved_ch: 13
+  status: resolved
 - desc: 血煞老祖的底牌：他如何能承受魔帝附体？
   id: f010
   planted_ch: 21
@@ -192,6 +193,11 @@ items:
   id: f036
   planted_ch: 12
   resolve_ch: 15
+  status: open
+- desc: 第二道符箓被取走后，封印出现裂缝，魔帝虚影出现，气息扩散，可能吸引血煞门或其他势力。
+  id: f037
+  planted_ch: 13
+  resolve_ch: 25
   status: open
 ---
 
