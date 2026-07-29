@@ -237,6 +237,12 @@ items:
   id: f040
   planted_ch: 27
   resolve_ch: 30
+  resolved_ch: 28
+  status: resolved
+- desc: 血煞教总部，神秘声音下令调查林风的来历，暗示林风身份特殊，可能涉及封印咒术传承的秘密。
+  id: f041
+  planted_ch: 28
+  resolve_ch: 30
   status: open
 ---
 
