@@ -10,7 +10,8 @@ items:
   id: f002
   planted_ch: 3
   resolve_ch: 11
-  status: open
+  resolved_ch: 11
+  status: resolved
 - desc: 赵无极与血煞门的勾结：青云宗内奸是谁？
   id: f003
   planted_ch: 8
@@ -89,7 +90,8 @@ items:
   id: f017
   planted_ch: 3
   resolve_ch: 11
-  status: open
+  resolved_ch: 11
+  status: resolved
 - desc: 林风身世：二十年前天机阁神秘人将婴儿林风交给青云宗，其血脉与上古封印有关。
   id: f018
   planted_ch: 4
@@ -130,7 +132,8 @@ items:
   id: f025
   planted_ch: 7
   resolve_ch: 11
-  status: open
+  resolved_ch: 11
+  status: resolved
 - desc: 灵石矿深处出现血红色眼睛，暗示存在未知危险或生物。
   id: f026
   planted_ch: 7
@@ -163,6 +166,21 @@ items:
   id: f031
   planted_ch: 10
   resolve_ch: 25
+  status: open
+- desc: 二十年前有人在天机阁留下密令，要求保护林风直到他能解开冰渊下的第二道符箓。密令通过天机阁最高级别'天字密函'送达，只有阁主知道发信人身份。
+  id: f032
+  planted_ch: 11
+  resolve_ch: 25
+  status: open
+- desc: 冰渊下的第二道符箓封印着一卷炼丹术传承，来自上古丹宗。
+  id: f033
+  planted_ch: 11
+  resolve_ch: 12
+  status: open
+- desc: 九转金身诀能压制业力（吞噬雪狼时自动运转，压制怨念）。
+  id: f034
+  planted_ch: 11
+  resolve_ch: 26
   status: open
 ---
 
