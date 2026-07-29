@@ -4,12 +4,14 @@ items:
   id: f001
   planted_ch: 1
   resolve_ch: 10
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 魔神残魂附身于妖兽，林风在矿洞中获得记忆片段，得知功法真相。
   id: f002
   planted_ch: 4
   resolve_ch: 10
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 青玄暗中观察林风，知晓功法秘密，但选择观望，另有图谋。
   id: f003
   planted_ch: 3
@@ -64,10 +66,26 @@ items:
   id: f012
   planted_ch: 3
   resolve_ch: 10
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 赵烈知道青玄的存在，并暗示青玄利用林风。
   id: f013
   planted_ch: 3
+  resolve_ch: 10
+  status: open
+- desc: 林风根基不稳，血色灵气侵蚀经脉，可能影响后续修炼或心智。
+  id: f014
+  planted_ch: 4
+  resolve_ch: 10
+  status: open
+- desc: 魔神指示林风前往南域四象阵寻找第二块功法残篇。
+  id: f015
+  planted_ch: 4
+  resolve_ch: 10
+  status: open
+- desc: 血煞魔宫已派人前来，可能协助或追杀林风。
+  id: f016
+  planted_ch: 4
   resolve_ch: 10
   status: open
 ---
