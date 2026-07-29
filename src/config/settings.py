@@ -140,4 +140,10 @@ def load_models_config(path: Optional[Path] = None) -> ModelsConfig:
 
 @lru_cache
 def get_settings() -> AppSettings:
+    # 将 .env 中的键值注入 os.environ，使 models.yaml 的 ${ENV_VAR} 占位符
+    # （如 ${DEEPSEEK_API_KEY}）可被 _resolve_env_placeholders 解析。
+    # pydantic-settings 只把 .env 读入已声明字段，不会写回 os.environ，故需显式加载。
+    from dotenv import load_dotenv
+
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
     return AppSettings()
