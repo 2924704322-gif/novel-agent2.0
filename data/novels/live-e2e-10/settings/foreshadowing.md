@@ -34,25 +34,40 @@ items:
   id: f007
   planted_ch: 1
   resolve_ch: 10
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 执事长老认出玉简上的魔神印记，但未点破，可能另有图谋。
   id: f008
   planted_ch: 2
   resolve_ch: 10
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 赵烈计划将功法献给血煞魔宫换取筑基丹，可能成为叛徒。
   id: f009
   planted_ch: 2
   resolve_ch: 10
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 青玄赠予的青色玉佩只能维持三个月，三个月后林风需找到补全功法的机缘。
   id: f010
   planted_ch: 2
   resolve_ch: 10
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 青玄提醒林风不要相信任何人，包括他自己，暗示青玄可能另有目的。
   id: f011
   planted_ch: 2
+  resolve_ch: 10
+  resolved_ch: 3
+  status: resolved
+- desc: 林风感知到灵脉矿深处有东西在呼唤他，可能与青玄或封印有关。
+  id: f012
+  planted_ch: 3
+  resolve_ch: 10
+  status: open
+- desc: 赵烈知道青玄的存在，并暗示青玄利用林风。
+  id: f013
+  planted_ch: 3
   resolve_ch: 10
   status: open
 ---
