@@ -41,7 +41,8 @@ items:
   id: f008
   planted_ch: 4
   resolve_ch: 25
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 古玉中浮现苍梧山脉封印遗迹地图，林风决定前往，但修为不足。
   id: f009
   planted_ch: 2
@@ -56,6 +57,16 @@ items:
 - desc: 黑袍男子得知林风身怀封印咒术，前往禁地，意图不明。
   id: f011
   planted_ch: 3
+  resolve_ch: 10
+  status: open
+- desc: 石像鬼临终说“第三层……他在等你”，暗示遗迹第三层有重要人物或存在等待林风。
+  id: f012
+  planted_ch: 4
+  resolve_ch: 10
+  status: open
+- desc: 黑鸦监视林风，背后可能有人指使，与黑袍男子或青云宗势力有关。
+  id: f013
+  planted_ch: 4
   resolve_ch: 10
   status: open
 ---
