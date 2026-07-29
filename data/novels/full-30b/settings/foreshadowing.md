@@ -74,6 +74,12 @@ items:
   id: f014
   planted_ch: 5
   resolve_ch: 10
+  resolved_ch: 6
+  status: resolved
+- desc: 柳青获得留影石证据，计划揭露赵乾与血煞教勾结，但尚未公开。
+  id: f015
+  planted_ch: 6
+  resolve_ch: 10
   status: open
 ---
 
