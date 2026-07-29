@@ -129,7 +129,8 @@ items:
   id: f022
   planted_ch: 11
   resolve_ch: 30
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 血煞教盯上林风，可能继续追杀抢夺万年灵乳
   id: f023
   planted_ch: 12
@@ -176,7 +177,8 @@ items:
   id: f030
   planted_ch: 18
   resolve_ch: 25
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 第三层守护者已被彻底惊醒，林风和柳青即将面对更强大的威胁
   id: f031
   planted_ch: 18
@@ -223,7 +225,8 @@ items:
   id: f038
   planted_ch: 24
   resolve_ch: 30
-  status: open
+  resolved_ch: 25
+  status: resolved
 ---
 
 # 伏笔表
