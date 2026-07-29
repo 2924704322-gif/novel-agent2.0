@@ -135,7 +135,8 @@ items:
   id: f026
   planted_ch: 7
   resolve_ch: 10
-  status: open
+  resolved_ch: 10
+  status: resolved
 - desc: 血煞门在青云宗灵石矿下建立秘密据点，布置血祭阵法，与赵烈勾结。
   id: f027
   planted_ch: 8
@@ -151,6 +152,17 @@ items:
   id: f029
   planted_ch: 9
   resolve_ch: 20
+  resolved_ch: 10
+  status: resolved
+- desc: 柳渊提及黑色玉佩与北域冰渊下的封印共鸣，暗示玉佩是解开封印的关键。
+  id: f030
+  planted_ch: 10
+  resolve_ch: 25
+  status: open
+- desc: 血煞老祖攻打青云宗，目的是夺取上古封印的钥匙。
+  id: f031
+  planted_ch: 10
+  resolve_ch: 25
   status: open
 ---
 
