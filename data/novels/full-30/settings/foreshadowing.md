@@ -347,7 +347,8 @@ items:
   id: f064
   planted_ch: 22
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 苏瑶使用的符箓纹路与之前不同，更像是古老的封印符箓，暗示其家族底蕴或另有秘密。
   id: f065
   planted_ch: 22
@@ -358,17 +359,20 @@ items:
   id: f066
   planted_ch: 23
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 上古残魂提及吞噬魔帝残魂可取而代之，但九死一生，林风选择此路。
   id: f067
   planted_ch: 23
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 残魂告知魔帝残魂弱点在心口本源，吞噬本源可彻底消灭魔帝。
   id: f068
   planted_ch: 23
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 第八道符箓被血煞老祖在北域冰渊解开，封印只剩最后一道，魔帝即将降临。
   id: f069
   planted_ch: 24
@@ -385,7 +389,8 @@ items:
   id: f071
   planted_ch: 25
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 林风体内业力值达到3000点，心魔劫被苏瑶封印暂时压制，但随时可能爆发。
   id: f072
   planted_ch: 25
@@ -402,7 +407,8 @@ items:
   id: f074
   planted_ch: 26
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 南域出现血煞门余孽重组，寻找混元诀完整传承；天机阁主建议林风去西域大雷音寺取佛门至宝压制业力。
   id: f075
   planted_ch: 26
@@ -422,7 +428,8 @@ items:
   id: f078
   planted_ch: 27
   resolve_ch: 30
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 林风决定前往中域天机阁寻求消灭魔帝残魂的方法，魔帝残魂警告天机阁可能另有图谋，暗示天机阁立场不明。
   id: f079
   planted_ch: 27
@@ -443,11 +450,28 @@ items:
   id: f082
   planted_ch: 29
   resolve_ch: 35
-  status: open
+  resolved_ch: 30
+  status: resolved
 - desc: 林风体内封印松动，魔帝残魂因南域石碑炸裂而躁动，暗示南域事件与封印中的残魂有联系。
   id: f083
   planted_ch: 29
   resolve_ch: 32
+  resolved_ch: 30
+  status: resolved
+- desc: 林风需前往南域血雾山谷，用魔气复活苏瑶。
+  id: f084
+  planted_ch: 30
+  resolve_ch: 35
+  status: open
+- desc: 魔帝本体已苏醒，林风计划将其炼化。
+  id: f085
+  planted_ch: 30
+  resolve_ch: 35
+  status: open
+- desc: 归元诀将业力封印在漩涡中，一旦失控后果严重。
+  id: f086
+  planted_ch: 30
+  resolve_ch: 35
   status: open
 ---
 
