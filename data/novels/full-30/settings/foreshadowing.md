@@ -69,11 +69,22 @@ items:
   id: f014
   planted_ch: 2
   resolve_ch: 26
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 赵烈展示赤红色灵力，其功法或背景暗示？
   id: f015
   planted_ch: 2
   resolve_ch: 15
+  status: open
+- desc: 苏瑶的家族背景：她拥有的丹方和秘法来源。苏瑶给出苏家筑基丹改良丹方，暗示其家族底蕴。
+  id: f016
+  planted_ch: 3
+  resolve_ch: 20
+  status: open
+- desc: 秦墨对丹方的关注：他为何对丹方如此敏感？背后有何目的？
+  id: f017
+  planted_ch: 3
+  resolve_ch: 11
   status: open
 ---
 
