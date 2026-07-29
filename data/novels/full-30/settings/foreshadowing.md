@@ -169,7 +169,8 @@ items:
   id: f031
   planted_ch: 10
   resolve_ch: 25
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 二十年前有人在天机阁留下密令，要求保护林风直到他能解开冰渊下的第二道符箓。密令通过天机阁最高级别'天字密函'送达，只有阁主知道发信人身份。
   id: f032
   planted_ch: 11
@@ -216,7 +217,8 @@ items:
   id: f040
   planted_ch: 14
   resolve_ch: 25
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 冰渊封印裂缝扩大，魔帝虚影降临，封印面临崩溃。
   id: f041
   planted_ch: 14
@@ -349,7 +351,8 @@ items:
   id: f065
   planted_ch: 22
   resolve_ch: 25
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 林风金丹留下冰纹状裂纹，根基不稳，灵力从裂缝中流失，可能影响后续突破或战斗。
   id: f066
   planted_ch: 23
@@ -369,10 +372,27 @@ items:
   id: f069
   planted_ch: 24
   resolve_ch: 30
-  status: open
+  resolved_ch: 25
+  status: resolved
 - desc: 林风通过黑色玉佩发现第八道光点在西域大雷音寺，但实际在北域被解开，暗示玉佩地图可能被误导或另有玄机。
   id: f070
   planted_ch: 24
+  resolve_ch: 30
+  resolved_ch: 25
+  status: resolved
+- desc: 苏瑶使用真正的苏家祖传封印符，以生命为代价封印魔帝残魂，符箓来源和家族秘密未完全揭示。
+  id: f071
+  planted_ch: 25
+  resolve_ch: 30
+  status: open
+- desc: 林风体内业力值达到3000点，心魔劫被苏瑶封印暂时压制，但随时可能爆发。
+  id: f072
+  planted_ch: 25
+  resolve_ch: 30
+  status: open
+- desc: 魔帝残魂被封印在林风丹田深处，但仍在挣扎，可能破封。
+  id: f073
+  planted_ch: 25
   resolve_ch: 30
   status: open
 ---
