@@ -1,0 +1,157 @@
+# 多环境部署指南（v1.0 / M3 交付物）
+
+多 Agent 小说生成系统的 DEV / PROD 双环境部署说明。对应实施计划书 §300
+「M3 结束时 DEV/PROD 双环境部署验证通过」。
+
+---
+
+## 1. 环境准备
+
+- Python 3.12 / 3.13（开发环境使用 conda env `langchain1.2`）
+- 安装依赖：
+
+```bash
+pip install -r requirements.txt
+```
+
+可选增强：
+
+| 能力 | 依赖 | 说明 |
+|------|------|------|
+| 本地中文嵌入 BGE-M3 | `pip install FlagEmbedding` | `embedding.type=local_bge` 时必需 |
+| PROD 向量库 Milvus | `pip install pymilvus` | `vector_store.type=milvus` 时必需 |
+
+---
+
+## 2. 密钥与 .env
+
+复制 `.env.example` 为 `.env`，填入真实密钥（`.env` 不入库）：
+
+```bash
+cp .env.example .env
+```
+
+支持任意 OpenAI 兼容 API（DeepSeek / GPT / 通义 / Kimi / 智谱 / 硅基流动 / Ollama 等）。
+模型档位在 `configs/models.yaml` 中配置，密钥用 `${ENV_VAR}` 占位符从环境注入。
+
+---
+
+## 3. 分层配置体系（T3.1）
+
+配置加载顺序（`src/config/app_config.py`）：
+
+1. 读取 `configs/base.yaml`（公共基线，含 `version`）。
+2. 由环境变量 `APP_ENV`（`dev` / `prod`，默认 `dev`）选择 `configs/<env>.yaml` 覆盖层。
+3. Deep Merge：字典递归合并，标量/列表整体覆盖。
+4. 解析 `${ENV_VAR}` 占位符（未设置的变量保留原文，在探活/构造期暴露）。
+5. pydantic schema 校验（**Fail-Fast**：字段缺失/类型错误/环境非法立即抛错）。
+
+| 环境 | 向量库 | 日志级别 | 用途 |
+|------|--------|----------|------|
+| `dev`（默认） | ChromaDB（本地持久化 `data/runtime/chroma`） | DEBUG | 开发调试 |
+| `prod` | Milvus（`host`/`port` 从环境变量注入） | WARNING | 生产部署 |
+
+查看当前生效配置：
+
+```bash
+python -m src.cli.main config              # 默认 dev
+$env:APP_ENV="prod"; python -m src.cli.main config   # PowerShell 切 prod
+```
+
+---
+
+## 4. DEV 环境部署（ChromaDB）
+
+DEV 为默认环境，零外部依赖，向量库落地本地目录。
+
+```bash
+# 1) 探活模型可用性
+python -m src.cli.main probe
+
+# 2) 创建小说 → 大纲确认 → 逐章生成审阅（CLI）
+python -m src.cli.main create --novel-id my-novel --chapters 30
+
+# 3) 断点续写
+python -m src.cli.main resume --novel-id my-novel
+
+# 4) 指标查看（伏笔回收率 / 一次通过率）
+python -m src.cli.main status --novel-id my-novel
+
+# 5) Web 审阅系统（T2.1）
+python -m src.web.server --novel-id my-novel --host 127.0.0.1 --port 8000
+```
+
+> Web 服务为前台阻塞进程；测试/演示结束后请 Ctrl+C 终止并确认端口释放。
+
+DEV 部署自检：
+
+```bash
+python tests/deploy_verify.py        # 输出 deploy-verify-ok
+```
+
+---
+
+## 5. PROD 环境部署（Milvus）
+
+### 5.1 前置
+
+- 一台可达的 Milvus 服务（standalone 或集群）。
+- 安装 `pip install pymilvus`（未安装时后端构造会抛出明确的前置依赖 RuntimeError）。
+- 注入连接环境变量：
+
+```bash
+export APP_ENV=prod
+export MILVUS_HOST=milvus.prod.internal
+export MILVUS_PORT=19530
+```
+
+`configs/prod.yaml` 中 `host: ${MILVUS_HOST}` / `port: ${MILVUS_PORT}` 会在配置加载期解析。
+若变量缺失，占位符保留原文，构造 Milvus 客户端时报错（不静默兜底）。
+
+### 5.2 数据迁移（ChromaDB → Milvus）
+
+从 DEV 的 ChromaDB 迁移已嵌入向量到 PROD 的 Milvus，**不重新嵌入**，保真向量与元数据：
+
+```bash
+python scripts/migrate_chroma_to_milvus.py --novel-id my-novel
+```
+
+### 5.3 后端切换原理
+
+`src/memory/vector_factory.build_vector_index()` 依据 `vector_store.type` 选择
+`VectorIndex`(ChromaDB) 或 `MilvusIndex`(Milvus)。两者接口完全一致
+（`upsert_document` / `delete_document` / `clear` / `query` / `get_corpus` / `count`），
+故上层 `MemoryManager` 及编排链路**零改动**即可切换。
+
+---
+
+## 6. 部署验证
+
+`tests/deploy_verify.py` 覆盖双环境部署验证（离线自证）：
+
+- **DEV**：分层配置解析（version/environment/vector_store=chroma）→ 工厂构造
+  `VectorIndex` → ChromaDB upsert/query 往返成功。
+- **PROD**：未注入环境变量时占位符保留原文；注入后 `${ENV_VAR}` 正确解析为
+  milvus host/port；工厂正确路由到 Milvus（未装 pymilvus 时给出明确前置依赖报错）。
+- **非法 `APP_ENV`** → Fail-Fast（ValueError）。
+
+真实 Milvus 端到端读写需在具备 Milvus 服务 + `pymilvus` 的 PROD 主机上，
+执行 §5.2 迁移后运行 `status` 验证检索命中——此为外部基础设施，不在本机沙箱内。
+
+### 全量回归
+
+```bash
+python tests/test_units.py
+python tests/test_foreshadowing.py
+python tests/test_skills.py
+python tests/test_vector_backend.py
+python tests/test_app_config.py
+python tests/test_hybrid.py
+python tests/test_scheduler.py
+python tests/e2e_mock.py
+python tests/smoke_graph.py
+python tests/smoke_memory.py
+python tests/deploy_verify.py
+```
+
+全部输出 `*-ok` 且退出码 0 视为回归通过。
