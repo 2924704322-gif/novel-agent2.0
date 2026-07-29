@@ -37,7 +37,8 @@ items:
   id: f007
   planted_ch: 22
   resolve_ch: 25
-  status: open
+  resolved_ch: 22
+  status: resolved
 - desc: 上古灵石的作用——九块灵石可加固封印，也是开启更深层遗迹的钥匙。
   id: f008
   planted_ch: 4
@@ -193,6 +194,17 @@ items:
   id: f034
   planted_ch: 21
   resolve_ch: 25
+  resolved_ch: 22
+  status: resolved
+- desc: 柳青剥离的上古剑仙剑意传承（剑形符文）融入林风封印筑基，其后续影响未知
+  id: f035
+  planted_ch: 22
+  resolve_ch: 25
+  status: open
+- desc: 第五层石台上悬浮的青色灵石，是下一枚上古灵石还是其他物品？
+  id: f036
+  planted_ch: 22
+  resolve_ch: 23
   status: open
 ---
 
