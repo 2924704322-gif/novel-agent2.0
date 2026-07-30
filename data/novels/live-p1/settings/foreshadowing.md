@@ -1,0 +1,32 @@
+---
+items:
+- desc: 秃鹫在被捕前曾暗示自己留有后手，解药并非唯一。
+  id: f001
+  planted_ch: 1
+  resolve_ch: 4
+  status: open
+- desc: 林雨对陈默的嫉妒情绪在第1章通过细节表现。
+  id: f002
+  planted_ch: 1
+  resolve_ch: 2
+  status: open
+- desc: 实验室爆炸前，林雨曾以检查安全为由单独进入过实验室。
+  id: f003
+  planted_ch: 1
+  resolve_ch: 2
+  status: open
+- desc: 夜枭首领的精神干扰能力在对话中暗示其深度渗透AAB。
+  id: f004
+  planted_ch: 2
+  resolve_ch: 4
+  status: open
+- desc: 张毅对AAB高层的过度服从，暗示内部可能有夜枭的眼线。
+  id: f005
+  planted_ch: 3
+  resolve_ch: 4
+  status: open
+---
+
+# 伏笔表
+
+结构化条目见 frontmatter items。
