@@ -61,6 +61,17 @@ items:
   id: f012
   planted_ch: 4
   resolve_ch: 6
+  resolved_ch: 5
+  status: resolved
+- desc: 老鬼声称知道苏晴的秘密，暗示后续可能利用或威胁苏晴。
+  id: f013
+  planted_ch: 5
+  resolve_ch: 9
+  status: open
+- desc: 赵小雨失踪，其信中提到化工厂地下室活人实验，带头者右虎口有疤，暗示该组织与第九处及老鬼有关。
+  id: f014
+  planted_ch: 5
+  resolve_ch: 9
   status: open
 ---
 
