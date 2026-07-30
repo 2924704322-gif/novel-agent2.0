@@ -34,6 +34,17 @@ items:
   id: f007
   planted_ch: 1
   resolve_ch: 3
+  resolved_ch: 2
+  status: resolved
+- desc: 老鬼计划三天后抢劫第九处运输车，押运更强效抑制剂，且内部有眼线。
+  id: f008
+  planted_ch: 2
+  resolve_ch: 4
+  status: open
+- desc: 林晓被老鬼团伙追查身份，可能面临后续追杀。
+  id: f009
+  planted_ch: 2
+  resolve_ch: 4
   status: open
 ---
 
