@@ -33,6 +33,18 @@ items:
 - chapter: 3
   entity: 夜枭首领
   fact: 出现在废弃工厂，展现S级精神干扰能力，试图抹除陈默记忆但未成功。
+- chapter: 4
+  entity: 陈默
+  fact: 灵能核心受损，控火能力永久下降约三分之一
+- chapter: 4
+  entity: 秃鹫
+  fact: 交代了部分解药配方藏匿地点（城东老码头三号仓库保险柜、城南野狗酒吧暗格），第三份待条件满足
+- chapter: 4
+  entity: 夜枭首领
+  fact: 率众攻入AAB总部，造成大量伤亡，后撤离
+- chapter: 4
+  entity: 林雨
+  fact: 被陈默重创后随夜枭首领撤离
 ---
 
 # 实体状态板
