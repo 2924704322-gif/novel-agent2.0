@@ -12,11 +12,27 @@ from src.llm.base import ChatMessage
 from src.llm.registry import ModelRegistry
 from src.llm.structured import chat_structured
 from src.memory.md_store import MdStore, slugify
+from src.memory.memory_manager import STYLE_REL
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 ROLE = "architect"
+
+
+def maybe_generate_style(pipe, brief: str, outline: dict) -> None:
+    """大纲人审通过后的文风指纹挂接点（graph / parallel_runner 共用）。
+
+    style.md 不存在才生成（幂等由 generate_style 保证）；mock 管线无此方法
+    或 LLM 异常时静默跳过，不阻塞章节生成主流程。
+    """
+    gen = getattr(pipe.architect, "generate_style", None)
+    if not callable(gen):
+        return
+    try:
+        gen(brief or "", outline or {})
+    except Exception as exc:  # noqa: BLE001 - 文风指纹失败不阻塞主流程
+        logger.warning("文风指纹生成失败（跳过，不阻塞主流程）：%s", exc)
 
 
 class Architect:
@@ -192,3 +208,47 @@ class Architect:
         return "\n\n".join(
             f"### {d.title}\n{d.content[:per_doc]}" for d in worldview.docs
         )
+
+    # ---------- 文风指纹（v2.0 P4-D） ----------
+
+    def generate_style(self, brief: str, outline: dict) -> bool:
+        """生成文风指纹 settings/style.md；已存在则跳过（幂等，人工可编辑）。
+
+        返回是否实际生成。大纲人审通过后挂接（graph / parallel_runner）。
+        """
+        if self._store.exists(STYLE_REL):
+            logger.info("Architect: 检测到既有文风指纹 style.md，跳过生成")
+            return False
+        logger.info("Architect: 生成文风指纹 ...")
+        outline_digest = "\n".join(
+            [f"《{outline.get('book_title', '')}》主题：{outline.get('theme', '')}"]
+            + [
+                f"- 第{v.get('volume')}卷 {v.get('title', '')}（{len(v.get('chapters', []))} 章）"
+                for v in outline.get("volumes", [])
+            ]
+        )
+        prompt = render_prompt(
+            "architect_style",
+            brief=brief or "（无）",
+            outline_digest=outline_digest,
+            worldview_digest=self._worldview_digest_from_store(),
+        )
+        result = self._registry.chat_as(ROLE, [ChatMessage("user", prompt)])
+        self._store.write(
+            STYLE_REL,
+            result.content.strip(),
+            metadata={"title": "文风指纹"},
+            commit_message="Architect 文风指纹",
+        )
+        logger.info("  已落盘 %s", STYLE_REL)
+        return True
+
+    def _worldview_digest_from_store(self, per_doc: int = 500) -> str:
+        """从事实源读世界观摘要（挂接点在大纲人审后，内存中已无 WorldviewOutput）。"""
+        parts: list[str] = []
+        for doc in self._store.iter_documents():
+            if not doc.doc_id.startswith("settings/worldview"):
+                continue
+            title = doc.metadata.get("title", doc.doc_id)
+            parts.append(f"### {title}\n{doc.content.strip()[:per_doc]}")
+        return "\n\n".join(parts) if parts else "（无）"

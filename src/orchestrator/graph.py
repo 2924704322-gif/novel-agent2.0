@@ -16,7 +16,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from src.agents.architect import Architect
+from src.agents.architect import Architect, maybe_generate_style
 from src.agents.editor import Editor, negotiate_revision, verdict_of
 from src.agents.summarizer import Summarizer
 from src.agents.writer import Writer, human_revision_notes
@@ -82,6 +82,7 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
         )
         if decision.get("action") == "approve":
             logger.info("大纲人审通过，进入章节循环")
+            maybe_generate_style(pipe, state.get("brief", ""), state["outline"])
             if pipe.bus is not None:
                 pipe.bus.publish(EVENT_OUTLINE_APPROVED, {
                     "novel_id": state.get("novel_id", ""),

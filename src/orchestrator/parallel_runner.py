@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from src.agents.architect import maybe_generate_style
 from src.agents.writer import human_revision_notes
 from src.memory.memory_manager import ChapterContext
 from src.orchestrator.finalize import finalize_chapter
@@ -155,6 +156,8 @@ def run_parallel(
 ) -> dict:
     """卷级并行全流程。返回 {"chapters_done": int, "waves": int}。"""
     outline = ensure_outline(pipe, brief, total_chapters, outline_cb, novel_id)
+    # 文风指纹（P4-D）：大纲就绪后幂等生成（style.md 已存在则跳过）
+    maybe_generate_style(pipe, brief, outline)
     state = {"outline": outline, "total_chapters": total_chapters}
     waves = compute_waves(outline)
     approved = _approved_chapters(pipe.store)

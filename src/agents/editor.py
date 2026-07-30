@@ -91,6 +91,7 @@ class Editor:
             character_states=_fmt_characters(ctx.character_states),
             worldview_rules=_fmt_list(ctx.worldview_rules),
             foreshadowing=_fmt_foreshadowing(ctx.unresolved_foreshadowing),
+            style_guide=ctx.style_guide.strip() or "（无）",
             chapter_text=chapter_text,
         )
         review = chat_structured(

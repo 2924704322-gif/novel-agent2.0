@@ -118,6 +118,7 @@ class Writer:
             due_foreshadowing=_fmt_foreshadowing(ctx.due_foreshadowing),
             worldview_rules=_fmt_list(ctx.worldview_rules),
             state_board=_fmt_state_board(ctx.state_board),
+            style_guide=ctx.style_guide.strip() or "（无）",
         )
         mode = "重写" if revision_notes else "初稿"
         logger.info("Writer: 第 %d 章%s生成中 ...", ctx.chapter, mode)

@@ -22,6 +22,9 @@ FORESHADOW_DUE_WINDOW = 2
 # 实体状态板（v2.0 P1）：影响后续剧情的硬事实表，起草前全量直读注入 Writer
 STATE_BOARD_REL = "settings/state-board.md"
 
+# 风格一致性引擎（v2.0 P4-D）：文风指纹 MD，仿状态板全量直读注入 Writer/Editor
+STYLE_REL = "settings/style.md"
+
 
 def kind_for_path(rel_path: str) -> str:
     """由相对路径推断文档类型。"""
@@ -58,6 +61,7 @@ class ChapterContext:
     due_foreshadowing: list[dict] = field(default_factory=list)  # ③b 临期/超期伏笔（主动召回）
     worldview_rules: list[str] = field(default_factory=list)    # ④世界观规则
     state_board: list[dict] = field(default_factory=list)       # ⑤实体状态板（硬事实，直读）
+    style_guide: str = ""                                        # ⑥文风指纹（style.md 直读）
 
 
 class MemoryManager:
@@ -202,6 +206,10 @@ class MemoryManager:
                     continue
                 if (item.get("chapter") or 0) < chapter:
                     ctx.state_board.append(item)
+
+        # ⑥ 文风指纹（P4-D）：全量直读 style.md 正文（MD 唯一事实源，人工可编辑）
+        if self.store.exists(STYLE_REL):
+            ctx.style_guide = self.store.read(STYLE_REL).content.strip()
 
         return ctx
 
