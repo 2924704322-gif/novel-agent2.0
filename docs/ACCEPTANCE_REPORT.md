@@ -49,7 +49,54 @@ python tests/consistency_check.py full-30b 30
 
 ---
 
-## 4. 结论
+## 4. 真实环境验证（阶段二/三补录）
+
+### 4.1 阶段二：本机免费验证（Ollama + Milvus）
+
+| 验证项 | 结果 | 说明 |
+|--------|------|------|
+| Ollama 本地接入（场景 B） | ✅ | v0.32.5 + qwen2.5:0.5b，`live_provider_switch.py` 主备切换验证通过 |
+| Milvus 端到端 | ✅ | standalone v2.4.23 Docker 部署，`live_milvus_e2e.py` 写入/检索/过滤/导出/清空全过 |
+| Chroma→Milvus 迁移 | ✅ | full-30b 103 块原始向量零重嵌迁移，迁移后 count/检索召回一致 |
+| prod 档验证 | ✅ | APP_ENV=prod 下 config/status/工厂真连 Milvus 三步全过 |
+
+**真实缺陷修复**：Milvus 默认 Bounded 一致性导致 upsert 后立即 count/query 读旧快照，
+`src/memory/milvus_index.py` 建集合已改为 `consistency_level="Strong"`，与 Chroma 同步语义对齐（迁移脚本同步）。
+
+**环境约束沉淀**：服务端 v2.4.x 须配 `pymilvus~=2.4.0` + `setuptools<81`，详见 requirements.txt 注释。
+
+### 4.2 阶段三：真实 API 并行压测（live-par3，DeepSeek）
+
+缩小版压测：3 个零依赖独立卷 × 每卷 3 章（共 9 章，单章目标 1200 字）。
+
+| 验证项 | 结果 | 证据 |
+|--------|------|------|
+| 卷级真并行 | ✅ | 3 卷同波起草，**加速比 2.27x**（串行等价 277s → 波次墙钟 122s） |
+| 断点续跑 | ✅ | 4/9 章时中断，resume 精准识别已完成章节，整卷跳过只补剩余卷 |
+| 人工打回重稿 | ✅ ×2 | 携人工意见重稿后均通过（ch-001 重稿 9.25 分；ch-006 第 4 稿 8.0 分） |
+| 自动分级重写 | ✅ | 真实触发 partial_rewrite 与 full_rewrite（ch-008 总分 4.5 抛稿重写） |
+| 跨卷一致性审查 R2 | ✅ | 抓出 4 个真实冲突（2 个 major：跨卷角色时间线矛盾），报告落盘 reviews/ |
+| export Skill | ✅ | 全书 TXT 导出（9 章 / 23522 字） |
+| translate Skill | ✅ | DeepSeek 真实翻译 ch-001 → 英文（ASCII 占比 99%） |
+| 质量指标 | ✅ | 一次通过率 **78%**（目标 ≥70%），Editor 均分 7.58 |
+
+---
+
+## 5. 遗留项（非阻塞，待条件满足后执行）
+
+| 遗留项 | 触发条件 | 操作 |
+|--------|----------|------|
+| image_gen 真实生图 | 配置 OpenAI 兼容生图端点后 | `dry_run=false` 为 2-3 角色生图，验证 URL 回写角色 MD（本轮按指示跳过） |
+| BGE-M3 中文 embedding | 注册硅基流动配置 EMBEDDING_API_KEY 后 | models.yaml 切回 openai_compat 注释档 + `rebuild-index`；正式创作前建议必做 |
+| 完整规模压测 | 需验证多波次依赖调度时 | 30-50 章含 `depends_on` 链的 brief（预算 30-80 元；缩小版已证明单波次链路） |
+
+---
+
+## 6. 结论
 
 full-30b 三项验收指标全部达标（100% / 100% / 0.00 处每万字），v1.0 生成质量
 满足实施计划书 §7 的验收门槛。
+
+叠加阶段二/三真实环境验证：Ollama 本地接入、Milvus prod 档（含 Strong 一致性缺陷修复）、
+卷级并行（2.27x）、断点续跑、人审打回、跨卷审查、export/translate 均闭环，
+v1.0 全部交付项验收完成；遗留项见 §5，均为待外部条件的非阻塞项。
