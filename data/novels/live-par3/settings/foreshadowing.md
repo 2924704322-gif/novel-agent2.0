@@ -19,7 +19,8 @@ items:
   id: f004
   planted_ch: 4
   resolve_ch: 6
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 陈墨最后一章画的城市涂鸦中隐藏着神秘符号，可能是下一部伏笔。
   id: f005
   planted_ch: 9
@@ -55,6 +56,11 @@ items:
   id: f011
   planted_ch: 3
   resolve_ch: 9
+  status: open
+- desc: 苏晴获得一张名片，地址为海城市东城区废弃化工厂三楼，背面写着“别相信任何人”，暗示该地点隐藏重要秘密或危险。
+  id: f012
+  planted_ch: 4
+  resolve_ch: 6
   status: open
 ---
 
