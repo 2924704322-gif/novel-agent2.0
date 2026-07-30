@@ -46,6 +46,16 @@ items:
   planted_ch: 2
   resolve_ch: 4
   status: open
+- desc: 老鬼的同伙逃脱，身份不明，可能后续对林晓或林悦构成威胁。
+  id: f010
+  planted_ch: 3
+  resolve_ch: 9
+  status: open
+- desc: 林晓的时间回溯能力代价为寿命，且使用次数越多代价越大，暗示后续可能因能力使用而加速死亡。
+  id: f011
+  planted_ch: 3
+  resolve_ch: 9
+  status: open
 ---
 
 # 伏笔表
