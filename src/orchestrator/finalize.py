@@ -73,5 +73,7 @@ def finalize_chapter(
             "chapter": chapter,
             "volume": volume,
             "score": review_out.overall if review_out else None,
+            "total_chapters": total_chapters,
+            "is_finale": chapter >= total_chapters,
         })
     logger.info("第 %d 章完成（%d/%d）", chapter, chapter, total_chapters)

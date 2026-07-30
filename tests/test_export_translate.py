@@ -25,6 +25,8 @@ from src.llm.base import ChatResult
 from src.memory.md_store import MdStore
 from src.skills.base import SkillContext
 from src.skills.export import ExportSkill
+from src.skills.memory_bus import EVENT_CHAPTER_COMMITTED, MemoryBus
+from src.skills.registry import SkillRegistry
 from src.skills.translate import TranslateSkill
 
 
@@ -131,6 +133,50 @@ def scenario_translate(root: Path):
     check(doc.metadata.get("lang") == "English", "译文 frontmatter 记录语言")
 
 
+def scenario_bus_subscription(root: Path):
+    """记忆总线订阅（P1a）：开关控制订阅 + chapter_committed 驱动自动翻译/导出。"""
+    # 1) 默认不开关 -> 不订阅
+    store = _seed_store(root / "bus")
+    reg = _FakeRegistry()
+    ctx = _ctx(store, reg)
+    r0 = SkillRegistry(ctx, bus=MemoryBus()).build_enabled(
+        {"export": {"enabled": True}, "translate": {"enabled": True}})
+    check(r0.bus.subscriber_count(EVENT_CHAPTER_COMMITTED) == 0,
+          "未开启 auto 时无人订阅 chapter_committed")
+
+    # 2) 开启 auto -> 两个 Skill 均订阅
+    r1 = SkillRegistry(ctx, bus=MemoryBus()).build_enabled({
+        "export": {"enabled": True, "auto_export_on_finale": True},
+        "translate": {"enabled": True, "auto_on_commit": True},
+    })
+    check(r1.bus.subscriber_count(EVENT_CHAPTER_COMMITTED) == 2,
+          "export+translate 开启 auto 后各订阅一次")
+
+    # 3) 非末章定稿：自动翻译触发、全书导出不触发
+    r1.bus.publish(EVENT_CHAPTER_COMMITTED,
+                   {"chapter": 1, "volume": 1, "total_chapters": 2, "is_finale": False})
+    check(reg.calls == 1, "非末章 committed 触发自动翻译该章（chat_as 1 次）")
+    check(store.exists("translations/English/ch-001.md"), "自动翻译落盘")
+    check(not (store.root / "exports").exists(), "非末章不触发全书导出")
+
+    # 4) 末章定稿：全书自动导出触发
+    r1.bus.publish(EVENT_CHAPTER_COMMITTED,
+                   {"chapter": 2, "volume": 1, "total_chapters": 2, "is_finale": True})
+    check((store.root / "exports" / "unit-book.txt").exists(), "末章触发全书导出落盘")
+
+    # 5) 异常隔离：若翻译 registry 报错，总线不得向上抛
+    class _BoomRegistry:
+        def chat_as(self, *a, **k):
+            raise RuntimeError("模拟翻译失败")
+
+    store2 = _seed_store(root / "bus2")
+    r2 = SkillRegistry(_ctx(store2, _BoomRegistry()), bus=MemoryBus()).build_enabled(
+        {"translate": {"enabled": True, "auto_on_commit": True}})
+    r2.bus.publish(EVENT_CHAPTER_COMMITTED,
+                   {"chapter": 1, "volume": 1, "total_chapters": 2, "is_finale": False})
+    check(True, "Skill 回调异常被记忆总线隔离（publish 未抛出）")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -138,7 +184,8 @@ def main():
         scenario_export_epub(root)
         scenario_export_include_unapproved(root)
         scenario_translate(root)
-    print(f"export-translate-tests-ok | 4 scenarios, {passed} assertions passed")
+        scenario_bus_subscription(root)
+    print(f"export-translate-tests-ok | 5 scenarios, {passed} assertions passed")
 
 
 if __name__ == "__main__":

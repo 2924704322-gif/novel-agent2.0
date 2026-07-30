@@ -13,6 +13,7 @@ from typing import Any, ClassVar, Optional
 from src.llm.base import ChatMessage
 from src.memory.md_store import slugify
 from src.skills.base import Skill, SkillContext, SkillSettings
+from src.skills.memory_bus import EVENT_CHAPTER_COMMITTED
 from src.skills.registry import register
 from src.utils.logger import get_logger
 
@@ -25,6 +26,7 @@ class TranslateSettings(SkillSettings):
     role: str = "editor"                 # 使用的模型角色（editor 温度低，忠实度高）
     output_subdir: str = "translations"  # 输出子目录（其下再按语言分目录）
     include_unapproved: bool = False
+    auto_on_commit: bool = False         # 订阅记忆总线：章节定稿后自动翻译该章
 
 
 @register
@@ -106,3 +108,19 @@ class TranslateSkill(Skill):
             "translated_chapters": done,
             "count": len(done),
         }
+
+    # ---------- 记忆总线钩子（可选自动翻译） ----------
+
+    def subscribed_events(self) -> list[str]:
+        """仅当 auto_on_commit 开启时才订阅，否则零开销。"""
+        return [EVENT_CHAPTER_COMMITTED] if self.settings.auto_on_commit else []
+
+    def handle_event(self, event: str, payload: dict) -> None:
+        """章节定稿后自动翻译该章（异常由记忆总线隔离，不影响主流程）。"""
+        if event != EVENT_CHAPTER_COMMITTED:
+            return
+        ch = payload.get("chapter")
+        if ch is None:
+            return
+        logger.info("记忆总线触发自动翻译：ch-%03d → %s", ch, self.settings.target_lang)
+        self.run(chapter=ch)

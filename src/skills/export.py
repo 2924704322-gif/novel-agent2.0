@@ -32,6 +32,7 @@ class ExportSettings(SkillSettings):
     format: str = "txt"                  # 默认导出格式：txt / epub
     output_dir: Optional[str] = None     # 缺省为小说根目录下 exports/
     include_unapproved: bool = False     # 是否纳入未定稿章节
+    auto_export_on_finale: bool = False  # 订阅记忆总线：末章定稿时自动全书导出
 
 
 @register
@@ -220,3 +221,18 @@ class ExportSkill(Skill):
             "chapters": len(chapters),
             "words": words,
         }
+
+    # ---------- 记忆总线钩子（可选完本自动导出） ----------
+
+    def subscribed_events(self) -> list[str]:
+        """仅当 auto_export_on_finale 开启时才订阅，否则零开销。"""
+        from src.skills.memory_bus import EVENT_CHAPTER_COMMITTED
+        return [EVENT_CHAPTER_COMMITTED] if self.settings.auto_export_on_finale else []
+
+    def handle_event(self, event: str, payload: dict) -> None:
+        """末章定稿时自动全书导出（异常由记忆总线隔离，不影响主流程）。"""
+        from src.skills.memory_bus import EVENT_CHAPTER_COMMITTED
+        if event != EVENT_CHAPTER_COMMITTED or not payload.get("is_finale"):
+            return
+        logger.info("记忆总线触发全书自动导出（末章定稿），格式=%s", self.settings.format)
+        self.run()

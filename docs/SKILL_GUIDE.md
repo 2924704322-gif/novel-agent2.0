@@ -184,6 +184,7 @@ skills:
     enabled: true
     format: txt              # 默认格式：txt / epub
     include_unapproved: false # 是否纳入未定稿章节
+    auto_export_on_finale: false # 订阅记忆总线：末章定稿时自动全书导出
     # output_dir: null        # 缺省为小说根目录下 exports/
 ```
 
@@ -194,6 +195,9 @@ python -m src.cli.main skill-run my-novel export --args '{"format": "epub"}'
 
 `run(format=None, output_path=None, include_unapproved=None)` 返回
 `{format, path, title, chapters, words}`；产物默认落 `exports/<novel_id>.<fmt>`。
+
+**记忆总线联动**：设 `auto_export_on_finale: true` 后订阅 `chapter_committed`，
+仅当末章（`is_finale`）定稿时自动触发一次全书导出，避免逐章重复导出。
 
 ### 5.2 TranslateSkill 章节翻译（`src/skills/translate.py`，`name = "translate"`）
 
@@ -211,6 +215,7 @@ skills:
     role: editor             # 使用的模型角色（editor 温度低、忠实度高）
     output_subdir: translations
     include_unapproved: false
+    auto_on_commit: false    # 订阅记忆总线：章节定稿后自动翻译该章（需 enabled=true）
 ```
 
 ```bash
@@ -220,6 +225,9 @@ python -m src.cli.main skill-run my-novel translate --args '{"chapter": 1, "targ
 
 `run(chapter=None, chapters=None, target_lang=None, include_unapproved=None)` 返回
 `{target_lang, output_dir, translated_chapters, count}`。
+
+**记忆总线联动**：同时设 `enabled: true` 与 `auto_on_commit: true` 后订阅
+`chapter_committed`，每章定稿后自动翻译该章（有 LLM 成本，因此需显式双开）。
 
 ---
 
@@ -235,7 +243,8 @@ python tests/test_skills.py     # 输出 skills-ok
 
 `tests/test_export_translate.py` 覆盖导出/翻译两个扩展 Skill：TXT 排除未定稿并剥离
 标题 / EPUB `mimetype` 为首个 `ZIP_STORED` 条目且 spine 完整 / `include_unapproved`
-纳入全部章节 / 翻译走 `chat_as` 并按语言分目录落盘（用 FakeRegistry，零 API 成本）。
+纳入全部章节 / 翻译走 `chat_as` 并按语言分目录落盘（用 FakeRegistry，零 API 成本）/
+**记忆总线订阅**（auto 开关控制订阅、非末章仅翻译、末章触发全书导出、回调异常隔离）。
 
 ```bash
 python tests/test_export_translate.py   # 输出 export-translate-tests-ok
