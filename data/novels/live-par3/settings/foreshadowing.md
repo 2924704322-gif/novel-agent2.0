@@ -42,7 +42,8 @@ items:
   id: f008
   planted_ch: 2
   resolve_ch: 4
-  status: open
+  resolved_ch: 8
+  status: resolved
 - desc: 林晓被老鬼团伙追查身份，可能面临后续追杀。
   id: f009
   planted_ch: 2
