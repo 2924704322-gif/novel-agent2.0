@@ -21,6 +21,18 @@ items:
 - chapter: 2
   entity: 秃鹫的研究笔记
   fact: 被陈默从证物室残骸中取得，部分烧焦
+- chapter: 3
+  entity: 解药半成品（林雨配制）
+  fact: 在废弃工厂战斗中试管碎裂，液体渗入地面，已销毁。
+- chapter: 3
+  entity: 秃鹫的研究笔记（烧焦版）
+  fact: 被陈默在废弃工厂中点燃销毁，但封面夹层中的存储芯片被陈默取出并保留。
+- chapter: 3
+  entity: 林雨
+  fact: 正式加入夜枭，与AAB彻底决裂。
+- chapter: 3
+  entity: 夜枭首领
+  fact: 出现在废弃工厂，展现S级精神干扰能力，试图抹除陈默记忆但未成功。
 ---
 
 # 实体状态板
