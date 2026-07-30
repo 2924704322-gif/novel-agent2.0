@@ -22,12 +22,14 @@ items:
   id: f004
   planted_ch: 2
   resolve_ch: 4
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 张毅对AAB高层的过度服从，暗示内部可能有夜枭的眼线。
   id: f005
   planted_ch: 3
   resolve_ch: 4
-  status: open
+  resolved_ch: 4
+  status: resolved
 - desc: 林雨背叛AAB，与实验室爆炸有关，但动机和具体行为未明。
   id: f006
   planted_ch: 1
