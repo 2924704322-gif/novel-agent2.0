@@ -208,7 +208,8 @@ python scripts/migrate_chroma_to_milvus.py --novel-id my-novel
 - **非法 `APP_ENV`** → Fail-Fast（ValueError）。
 
 真实 Milvus 端到端读写需在具备 Milvus 服务 + `pymilvus` 的 PROD 主机上，
-执行 §5.2 迁移后运行 `status` 验证检索命中——此为外部基础设施，不在本机沙箱内。
+执行 §5.2 迁移后运行 `status` 验证检索命中，或直接跑 `tests/live_milvus_e2e.py`
+（见§7）——此为外部基础设施，不在本机沙箱内。
 
 ### 全量回归
 
@@ -231,3 +232,35 @@ python tests/deploy_verify.py
 ```
 
 全部输出 `*-ok` 且退出码 0 视为回归通过。
+
+---
+
+## 7. Milvus 端到端 / 并行压测（P2）
+
+以下两项依赖外部基础设施（Milvus 服务 / 真实 API 成本），不在本机沙箱内跑，
+此处记录可复现方案；两个脚本均在前置未满足时优雅跳过（退出码 0）。
+
+### 7.1 Milvus 端到端冒烟
+
+1. 安装依赖：`pip install pymilvus`（已在 `requirements.txt` 以可选注释列出）。
+2. 启动 Milvus（standalone / docker-compose，默认监听 `localhost:19530`）。
+3. 跑冒烟：`python tests/live_milvus_e2e.py`（可用 `MILVUS_HOST`/`MILVUS_PORT` 覆盖端点）。
+   - 脚本用零依赖 `ChromaDefaultEmbedder`（无需 `EMBEDDING_API_KEY`）对真实 `MilvusIndex`
+     做 upsert→query→max_chapter 过滤→get_corpus→clear 往返，输出 `milvus-e2e-ok`。
+4. 生产数据迁移：`APP_ENV=prod` + 注入 `MILVUS_HOST`/`MILVUS_PORT` 后，用
+   `scripts/migrate_chroma_to_milvus.py --novel-id <id>` 将 dev 档 Chroma 向量零重嵌迁入，
+   再以 `APP_ENV=prod` 跑 CLI `status` 抽检检索命中。
+
+### 7.2 大规模并行压测
+
+并行机制已由 `tests/test_scheduler.py` / `tests/test_parallel_runner.py` 以 Mock 全覆盖
+（拓扑分波、卷间并行、断点续跑、打回重稿）。真实 API 压测需真实 `DEEPSEEK_API_KEY`
+与 embedding key，步骤：
+
+1. 大纲需含多个 `depends_on` 上彼此独立的卷（同一波次才能真并行）。
+2. 无人值守：以自动通过回调驱动（参考 `tests/live_e2e_run.py` 的 `_auto_decision`，
+   作为 `run_parallel` 的 `outline_cb`/`review_cb` 传入）。
+3. 并发度：CLI `create --parallel --workers N`（`--workers 0` = 自适应取 `min(卷数, 4)`）；
+   真实并行度又受同一波次独立卷数限制（见 `scheduler.parallel_draft_wave`）。
+4. 落盘经 `store_lock` 串行化（Git 提交非线程安全），LLM 调用仍并行；瓶颈在 LLM，
+   锁开销可忽略。采集每波耗时与总时长（`run_parallel` 提供 `wave_report_cb`）评估加速比。
