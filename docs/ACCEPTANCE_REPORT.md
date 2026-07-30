@@ -87,7 +87,7 @@ python tests/consistency_check.py full-30b 30
 | 遗留项 | 触发条件 | 操作 |
 |--------|----------|------|
 | image_gen 真实生图 | 配置 OpenAI 兼容生图端点后 | `dry_run=false` 为 2-3 角色生图，验证 URL 回写角色 MD（本轮按指示跳过） |
-| BGE-M3 中文 embedding | 注册硅基流动配置 EMBEDDING_API_KEY 后 | models.yaml 切回 openai_compat 注释档 + `rebuild-index`；正式创作前建议必做 |
+| ~~BGE-M3 中文 embedding~~ | ✅ 已完成（v2.0 P0） | 已切 openai_compat + rebuild-index（1024 维）；同义召回验证通过（"让时间倒退的能力"→"时间回溯"设定精准命中） |
 | 完整规模压测 | 需验证多波次依赖调度时 | 30-50 章含 `depends_on` 链的 brief（预算 30-80 元；缩小版已证明单波次链路） |
 
 ---

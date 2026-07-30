@@ -46,12 +46,12 @@ roles:
 # 需在 .env 配置 EMBEDDING_API_KEY=<硅基流动 API Key>。
 # 切换 embedding 模型后须执行 rebuild-index 全量重建向量索引（identity 变化）。
 embedding:
-  type: chroma_default
-  # 正式生产档（硅基流动 BGE-M3，需 .env 配置 EMBEDDING_API_KEY）：
-  # type: openai_compat
-  # base_url: https://api.siliconflow.cn/v1
-  # api_key: ${EMBEDDING_API_KEY}
-  # model: BAAI/bge-m3
+  type: openai_compat
+  base_url: https://api.siliconflow.cn/v1
+  api_key: ${EMBEDDING_API_KEY}
+  model: BAAI/bge-m3
+  # 零依赖开发档（ChromaDB 内置 ONNX MiniLM，英文优）：
+  # type: chroma_default
   # 本地推理档（需 pip install FlagEmbedding，首次下载约 2GB）：
   # type: local_bge
   # model: BAAI/bge-m3
