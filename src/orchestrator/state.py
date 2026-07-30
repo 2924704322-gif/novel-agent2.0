@@ -31,6 +31,8 @@ class NovelState(TypedDict, total=False):
     retry_exceeded: bool            # 重试超限强制送人审标记
     revision_notes: Optional[str]   # 下一稿重写指令（Editor 问题清单或人工意见）
     first_review_passed: Optional[bool]  # 本章首次送人审是否通过（验收指标③）
+    model: str                      # 当前稿实际生成使用的 provider/model
+    used_fallback: bool             # 当前稿是否触发降级备用接入点（可追溯）
 
     # 全局
     done: bool

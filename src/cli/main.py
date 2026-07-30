@@ -69,6 +69,12 @@ def _handle_chapter_review(payload: dict) -> dict:
     ch = payload["chapter"]
     review = payload.get("review", {})
     console.rule(f"[bold cyan]第 {ch} 章人审（第 {payload.get('attempt', 1)} 稿）")
+    model = payload.get("model")
+    if model:
+        if payload.get("used_fallback"):
+            console.print(f"[yellow]🧩 生成模型：{model}（⚠ 已降级到备用接入点）[/yellow]")
+        else:
+            console.print(f"[dim]🧩 生成模型：{model}[/dim]")
     if payload.get("retry_exceeded"):
         console.print("[bold red]⚠ 自动重试已超限，本稿携带未解决问题送审[/bold red]")
     if review:
@@ -298,6 +304,9 @@ def status(novel_id: str = typer.Argument(help="小说项目 ID")):
         scores = [c.metadata.get("score") for c in approved if c.metadata.get("score")]
         if scores:
             table.add_row("Editor 平均分", f"{sum(scores) / len(scores):.2f}")
+        fb_count = sum(1 for c in approved if c.metadata.get("used_fallback"))
+        if fb_count:
+            table.add_row("降级生成章节", f"[yellow]{fb_count} 章使用了备用接入点[/yellow]")
 
     # 伏笔回收率
     if store.exists("settings/foreshadowing.md"):

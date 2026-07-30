@@ -23,6 +23,7 @@ class ChatResult:
     model: str
     provider_name: str
     usage: dict = field(default_factory=dict)  # prompt_tokens / completion_tokens
+    used_fallback: bool = False  # 是否由主接入点降级到备用接入点产出
 
 
 class ModelProvider(ABC):

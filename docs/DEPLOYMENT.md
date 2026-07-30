@@ -39,6 +39,10 @@ cp .env.example .env
 > 调用抛 `ProviderError` 时自动切换；主备双失败则抛合并错误。启动探活对主接入点
 > **Fail-Fast**、对 fallback 仅 **warn-only**（备用点不通仍可启动）。fallback 的
 > `provider` 必须已在 `providers` 中定义，否则配置校验 Fail-Fast。
+>
+> **可追溯性**：每章草稿 frontmatter 记录实际生成的 `model`（`provider/model` 格式）
+> 与 `used_fallback` 标记；一旦触发降级，Web 审阅页与 CLI 人审/`status` 均以醒目标识
+> 提示「已降级备用接入点」，便于人工复核降级章节质量。
 
 > **Embedding 默认档**：`configs/models.yaml` 的 `embedding` 默认使用硅基流动
 > `BAAI/bge-m3`（`openai_compat`，中文优化），需在 `.env` 配置 `EMBEDDING_API_KEY`。

@@ -148,10 +148,17 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
                 "status": "draft",
                 "attempt": attempt,
                 "model": f"{result.provider_name}/{result.model}",
+                "used_fallback": result.used_fallback,
             },
             commit_message=f"ch-{ctx.chapter:03d} 第 {attempt} 稿",
         )
-        return {"draft_text": result.content, "attempt": attempt, "revision_notes": None}
+        return {
+            "draft_text": result.content,
+            "attempt": attempt,
+            "revision_notes": None,
+            "model": f"{result.provider_name}/{result.model}",
+            "used_fallback": result.used_fallback,
+        }
 
     def editor_node(state: NovelState) -> dict:
         ctx = ChapterContext(**state["chapter_ctx"])
@@ -200,6 +207,8 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
                 "review": state.get("review", {}),
                 "retry_exceeded": state.get("retry_exceeded", False),
                 "attempt": state.get("attempt", 1),
+                "model": state.get("model"),
+                "used_fallback": state.get("used_fallback", False),
             }
         )
         if decision.get("action") == "approve":

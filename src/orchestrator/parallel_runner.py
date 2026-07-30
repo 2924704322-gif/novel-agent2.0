@@ -195,6 +195,8 @@ def _review_until_approved(pipe, state: dict, rec: dict,
             "review": rec.get("review", {}),
             "retry_exceeded": rec.get("retry_exceeded", False),
             "attempt": rec.get("attempt", 1),
+            "model": rec.get("model"),
+            "used_fallback": rec.get("used_fallback", False),
         })
         if decision.get("action") == "approve":
             if first_review_passed is None:

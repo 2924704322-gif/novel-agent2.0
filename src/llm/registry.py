@@ -133,7 +133,9 @@ class ModelRegistry:
                 json_mode=json_mode,
             )
             try:
-                return self._providers[fb.provider].chat(messages, **fb_kwargs)
+                res = self._providers[fb.provider].chat(messages, **fb_kwargs)
+                res.used_fallback = True  # 标记本次产出来自降级接入点（可追溯）
+                return res
             except ProviderError as e2:
                 raise ProviderError(
                     fb.provider,

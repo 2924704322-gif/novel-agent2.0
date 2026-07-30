@@ -111,6 +111,7 @@ def draft_chapter(pipe, plan: dict, ctx: ChapterContext,
             "status": "draft",
             "attempt": attempt,
             "model": f"{result.provider_name}/{result.model}",
+            "used_fallback": result.used_fallback,
         }
         # Git 提交非线程安全：并行阶段串行化落盘
         if store_lock is not None:
@@ -154,6 +155,9 @@ def draft_chapter(pipe, plan: dict, ctx: ChapterContext,
         "attempt": attempt,
         "verdict": verdict,
         "retry_exceeded": retry_exceeded,
+        # 实际生成用的接入点/模型与降级标记（随记录传递到人审展示）
+        "model": f"{result.provider_name}/{result.model}",
+        "used_fallback": result.used_fallback,
         # 上下文随记录传递：人审通过后 finalize（摘要/回写）需要伏笔清单等
         "ctx": asdict(ctx),
     }

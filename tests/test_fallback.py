@@ -118,6 +118,7 @@ def scenario_fallback_success():
     result = reg.chat_as("architect", _msgs())
     check(result.content == "reply-from-backup", "降级返回 backup 结果")
     check(result.provider_name == "backup", "provider_name 为 backup")
+    check(result.used_fallback is True, "降级结果 used_fallback=True")
     check(len(primary.chat_calls) == 1, "主点被调用一次")
     check(len(backup.chat_calls) == 1, "降级点被调用一次")
     # 降级点用自己的 model / temperature，而非复用主绑定
@@ -154,6 +155,7 @@ def scenario_primary_success_skip_fallback():
     reg, primary, backup = _make_registry(primary_chat=True)
     result = reg.chat_as("architect", _msgs())
     check(result.provider_name == "primary", "主点成功返回主点结果")
+    check(result.used_fallback is False, "主点成功 used_fallback=False")
     check(len(backup.chat_calls) == 0, "主点成功时降级点不被调用")
 
 

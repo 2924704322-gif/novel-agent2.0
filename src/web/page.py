@@ -53,6 +53,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .empty { color:var(--muted); margin-top:40px; text-align:center; }
   .badge { font-size:11px; padding:2px 8px; border-radius:10px; background:#242a36;
            color:var(--muted); }
+  .badge.fb { background:#3a2a12; color:var(--yellow); border:1px solid var(--yellow); }
+  .model-tag { font-size:12px; color:var(--muted); margin-left:6px; }
   .mode-badge { font-size:11px; padding:2px 10px; border-radius:10px;
                 background:#1d2530; border:1px solid var(--accent); color:var(--accent); }
   .xvol { max-width:820px; margin-bottom:20px; }
@@ -123,7 +125,10 @@ async function openChapter(ch) {
   await loadChapters();
   const d = await api("/chapters/" + ch);
   let html = `<div class="content"><h2>第${d.chapter}章 ${d.title||''} `
-    + `<span class="badge">${d.status}</span></h2>${d.content_html}</div>`;
+    + `<span class="badge">${d.status}</span></h2>`
+    + (d.model ? `<p class="model-tag">🧩 生成模型：${d.model}`
+        + (d.used_fallback ? ' <span class="badge fb">⚠ 已降级备用接入点</span>' : '') + `</p>` : '')
+    + `${d.content_html}</div>`;
   if (d.review_html) html += `<div class="review"><h3>审查报告</h3>${d.review_html}</div>`;
   document.getElementById("detail").innerHTML = html;
 }
@@ -138,6 +143,8 @@ function renderPending(p) {
       (p.outline.volumes||[]).reduce((a,v)=>a+(v.chapters||[]).length,0) + " 章</p>";
   } else if (p.type === "chapter_review") {
     title = "✍ 第 " + p.chapter + " 章待审（第 " + (p.attempt||1) + " 稿）";
+    if (p.model) body += `<p class="model-tag">🧩 生成模型：${p.model}`
+      + (p.used_fallback ? ' <span class="badge fb">⚠ 已降级备用接入点</span>' : '') + `</p>`;
     if (p.retry_exceeded) body += '<p style="color:#f85149">⚠ 自动重试已超限</p>';
     if (p.review) { const r=p.review;
       const ov=((r.consistency+r.plot+r.continuity+r.prose)/4).toFixed(2);

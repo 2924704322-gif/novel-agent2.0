@@ -234,6 +234,8 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
                     "status": doc.metadata.get("status", "draft"),
                     "score": doc.metadata.get("score"),
                     "first_review_passed": doc.metadata.get("first_review_passed"),
+                    "model": doc.metadata.get("model"),
+                    "used_fallback": doc.metadata.get("used_fallback", False),
                 }
             )
         return JSONResponse({"chapters": items})
@@ -261,6 +263,8 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
                 "title": target.metadata.get("title", ""),
                 "status": target.metadata.get("status", "draft"),
                 "score": target.metadata.get("score"),
+                "model": target.metadata.get("model"),
+                "used_fallback": target.metadata.get("used_fallback", False),
                 "content_html": md.markdown(target.content, extensions=["tables"]),
                 "review_html": review_html,
             }
