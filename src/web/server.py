@@ -43,6 +43,10 @@ class ReviewSession:
         self._done = False
         self._error: Optional[str] = None
         self._started = False
+        self._parallel = False       # 并行模式（卷级并行驱动器）
+        self._workers = 0            # 并行工作线程数（0=自适应）
+        self._chapters: Optional[int] = None
+        self._last_wave: Optional[dict] = None  # 最近一次跨卷审查概要（展示用）
 
     @property
     def novel_dir(self) -> Path:
@@ -53,19 +57,25 @@ class ReviewSession:
 
     # -- 后台驱动 --
 
-    def start(self, brief: str, chapters: int) -> None:
+    def start(self, brief: str, chapters: int, parallel: bool = False,
+              workers: int = 0) -> None:
         if self._started:
             raise RuntimeError("会话已启动")
         self._started = True
+        self._parallel = parallel
+        self._workers = workers
+        self._chapters = chapters
         self._worker = threading.Thread(
             target=self._run, args=(brief, chapters, None), daemon=True
         )
         self._worker.start()
 
-    def resume_existing(self) -> None:
+    def resume_existing(self, parallel: bool = False, workers: int = 0) -> None:
         if self._started:
             raise RuntimeError("会话已启动")
         self._started = True
+        self._parallel = parallel
+        self._workers = workers
         self._worker = threading.Thread(
             target=self._run, args=(None, None, "resume"), daemon=True
         )
@@ -73,12 +83,17 @@ class ReviewSession:
 
     def _run(self, brief: Optional[str], chapters: Optional[int], mode: Optional[str]) -> None:
         try:
-            from langgraph.types import Command
-
             from src.orchestrator.bootstrap import build_app
 
             pipe, graph = build_app(self.novel_id, target_words=self.target_words)
             pipe.registry.probe_all()
+
+            if self._parallel:
+                self._run_parallel(pipe, brief, chapters, mode)
+                return
+
+            from langgraph.types import Command
+
             config = {"configurable": {"thread_id": self.novel_id}, "recursion_limit": 500}
 
             if mode == "resume":
@@ -106,6 +121,47 @@ class ReviewSession:
             with self._cond:
                 self._error = str(exc)
                 self._cond.notify_all()
+
+    def _run_parallel(self, pipe, brief: Optional[str], chapters: Optional[int],
+                      mode: Optional[str]) -> None:
+        """卷级并行驱动：人审回调复用 _await_decision（并行仅在起草阶段，人审仍串行）。"""
+        from src.orchestrator.parallel_runner import load_outline, run_parallel
+
+        if mode == "resume":
+            outline = load_outline(pipe.store)
+            if outline is None:
+                raise RuntimeError("并行续跑要求已有大纲（settings/outline.md）")
+            total = self._chapters or sum(
+                len(v.get("chapters", [])) for v in outline["volumes"]
+            )
+            run_brief = ""
+        else:
+            total = chapters or 0
+            run_brief = brief or ""
+
+        run_parallel(
+            pipe,
+            novel_id=self.novel_id,
+            brief=run_brief,
+            total_chapters=total,
+            outline_cb=self._await_decision,
+            review_cb=self._await_decision,
+            max_workers=self._workers,
+            wave_report_cb=self._on_wave_report,
+        )
+        with self._cond:
+            self._done = True
+            self._pending = None
+            self._cond.notify_all()
+
+    def _on_wave_report(self, wave_no: int, volumes: list, review) -> None:
+        """跨卷审查完成回调：报告已由 Editor 落盘，这里仅缓存概要供前端展示。"""
+        self._last_wave = {
+            "wave": wave_no,
+            "volumes": list(volumes),
+            "consistent": getattr(review, "consistent", None),
+            "issue_count": len(getattr(review, "issues", []) or []),
+        }
 
     def _await_decision(self, payload: dict) -> dict:
         """挂起等待前端提交决定。"""
@@ -135,6 +191,8 @@ class ReviewSession:
                 "done": self._done,
                 "error": self._error,
                 "pending": self._pending,
+                "parallel": self._parallel,
+                "last_wave": self._last_wave,
             }
 
 
@@ -218,6 +276,27 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
             {"html": md.markdown(store.read(rel).content, extensions=["tables"])}
         )
 
+    @app.get("/api/cross-volume")
+    def cross_volume() -> JSONResponse:
+        """跨卷一致性审查报告（并行模式 R2 产物）列表 + 渲染。"""
+        store = _store()
+        reviews_dir = store.root / "reviews"
+        reports = []
+        if reviews_dir.exists():
+            for path in sorted(reviews_dir.glob("cross-vol-wave-*.review.md")):
+                rel = path.relative_to(store.root).as_posix()
+                doc = store.read(rel)
+                reports.append(
+                    {
+                        "wave": doc.metadata.get("wave"),
+                        "volumes": doc.metadata.get("volumes", []),
+                        "consistent": doc.metadata.get("consistent"),
+                        "issue_count": doc.metadata.get("issue_count", 0),
+                        "html": md.markdown(doc.content, extensions=["tables"]),
+                    }
+                )
+        return JSONResponse({"reports": reports})
+
     @app.get("/api/pending")
     def pending() -> JSONResponse:
         """当前待人审项（大纲或章节）。"""
@@ -241,19 +320,25 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
     class StartBody(BaseModel):
         brief: str
         chapters: int = 10
+        parallel: bool = False
+        workers: int = 0
 
     @app.post("/api/start")
     def start(body: StartBody) -> JSONResponse:
         try:
-            session.start(body.brief, body.chapters)
+            session.start(body.brief, body.chapters, body.parallel, body.workers)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
 
+    class ResumeBody(BaseModel):
+        parallel: bool = False
+        workers: int = 0
+
     @app.post("/api/resume")
-    def resume() -> JSONResponse:
+    def resume(body: ResumeBody = ResumeBody()) -> JSONResponse:
         try:
-            session.resume_existing()
+            session.resume_existing(body.parallel, body.workers)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})

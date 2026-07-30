@@ -67,6 +67,29 @@ class ModelRegistry:
                     ) from e
                 probed.add(key)
             result[role] = f"{binding.provider}/{binding.model}"
+            # 降级接入点探活：仅告警不阻断（fallback 是韧性兜底，不应因备用点不通而拒绝启动）
+            fb = binding.fallback
+            if fb:
+                fb_key = (fb.provider, fb.model)
+                if fb_key not in probed:
+                    try:
+                        self._providers[fb.provider].probe(fb.model)
+                        logger.info(
+                            "探活: 角色[%s] 降级点 → %s / %s",
+                            role,
+                            fb.provider,
+                            fb.model,
+                        )
+                        probed.add(fb_key)
+                    except ProviderError as e:
+                        logger.warning(
+                            "角色[%s]降级接入点[%s/%s]探活失败（不阻断启动）: %s",
+                            role,
+                            fb.provider,
+                            fb.model,
+                            e,
+                        )
+                result[f"{role} (fallback)"] = f"{fb.provider}/{fb.model}"
         return result
 
     def chat_as(
@@ -88,16 +111,35 @@ class ModelRegistry:
         try:
             return self._providers[binding.provider].chat(messages, **kwargs)
         except ProviderError as e:
-            if not binding.fallback:
+            fb = binding.fallback
+            if not fb:
                 raise
             logger.warning(
-                "角色[%s]主接入点失败，切换 fallback [%s]: %s",
+                "角色[%s]主接入点[%s]调用失败，降级到[%s/%s]: %s",
                 role,
-                binding.fallback,
+                binding.provider,
+                fb.provider,
+                fb.model,
                 e,
             )
-            result = self._providers[binding.fallback].chat(messages, **kwargs)
-            return result
+            fb_kwargs = dict(
+                model=fb.model,
+                temperature=(
+                    fb.temperature
+                    if fb.temperature is not None
+                    else kwargs["temperature"]
+                ),
+                max_tokens=fb.max_tokens or kwargs["max_tokens"],
+                json_mode=json_mode,
+            )
+            try:
+                return self._providers[fb.provider].chat(messages, **fb_kwargs)
+            except ProviderError as e2:
+                raise ProviderError(
+                    fb.provider,
+                    f"角色[{role}]主接入点[{binding.provider}]与降级接入点"
+                    f"[{fb.provider}]均失败；主: {e}；降级: {e2}",
+                ) from e2
 
     def json_mode_available(self, role: str) -> bool:
         return self.provider_for(role).supports_json_mode()

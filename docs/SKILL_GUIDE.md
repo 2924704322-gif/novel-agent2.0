@@ -164,7 +164,66 @@ reg.dispatch("image_gen")                       # 全量扫描 settings/characte
 
 ---
 
-## 5. 测试
+## 5. 内置扩展 Skill：导出与翻译（C 阶段）
+
+C 阶段随框架附带两个开箱即用的 Skill，示范「零依赖本地产物」与「消费
+ModelRegistry」两类典型接入方式。
+
+### 5.1 ExportSkill 完本导出（`src/skills/export.py`，`name = "export"`）
+
+将 `status=approved` 的章节按 `(volume, chapter)` frontmatter 升序合并导出为
+**TXT** 或 **EPUB**。书名取 `settings/outline.md` 的 `title`（缺失回退 novel_id），
+正文自动剥离首个 Markdown 标题避免与章节标题重复。**EPUB 仅用标准库 `zipfile`
+构造合法 EPUB 2.0.1（mimetype/container/opf/ncx/xhtml），无第三方依赖**。
+
+配置（`ExportSettings`，`base.yaml` 基线默认启用，纯本地零成本）：
+
+```yaml
+skills:
+  export:
+    enabled: true
+    format: txt              # 默认格式：txt / epub
+    include_unapproved: false # 是否纳入未定稿章节
+    # output_dir: null        # 缺省为小说根目录下 exports/
+```
+
+```bash
+# 导出为 EPUB（run 参数覆盖配置默认值）
+python -m src.cli.main skill-run my-novel export --args '{"format": "epub"}'
+```
+
+`run(format=None, output_path=None, include_unapproved=None)` 返回
+`{format, path, title, chapters, words}`；产物默认落 `exports/<novel_id>.<fmt>`。
+
+### 5.2 TranslateSkill 章节翻译（`src/skills/translate.py`，`name = "translate"`）
+
+逐章调用 `SkillContext.registry.chat_as(role)` 翻译为目标语言（**复用 C1 降级
+容错**），保留分段结构，结果写入 `translations/<slugify(lang)>/ch-NNN.md`。因产生
+LLM 调用成本，`enabled` 基线默认关闭。
+
+配置（`TranslateSettings`）：
+
+```yaml
+skills:
+  translate:
+    enabled: false
+    target_lang: English     # 自然语言名，直接进提示词
+    role: editor             # 使用的模型角色（editor 温度低、忠实度高）
+    output_subdir: translations
+    include_unapproved: false
+```
+
+```bash
+# 翻译指定章节（未指定 chapter/chapters 时翻译全部已定稿章节）
+python -m src.cli.main skill-run my-novel translate --args '{"chapter": 1, "target_lang": "English"}'
+```
+
+`run(chapter=None, chapters=None, target_lang=None, include_unapproved=None)` 返回
+`{target_lang, output_dir, translated_chapters, count}`。
+
+---
+
+## 6. 测试
 
 `tests/test_skills.py` 覆盖：注册 / 重名 Fail-Fast / 默认 disabled 不激活 /
 未启用 dispatch 抛错 / 启用后占位 URL 回写 / 外貌抽取（frontmatter 优先与正文回退） /
@@ -172,6 +231,14 @@ reg.dispatch("image_gen")                       # 全量扫描 settings/characte
 
 ```bash
 python tests/test_skills.py     # 输出 skills-ok
+```
+
+`tests/test_export_translate.py` 覆盖导出/翻译两个扩展 Skill：TXT 排除未定稿并剥离
+标题 / EPUB `mimetype` 为首个 `ZIP_STORED` 条目且 spine 完整 / `include_unapproved`
+纳入全部章节 / 翻译走 `chat_as` 并按语言分目录落盘（用 FakeRegistry，零 API 成本）。
+
+```bash
+python tests/test_export_translate.py   # 输出 export-translate-tests-ok
 ```
 
 新增 Skill 时建议照此模式补充单元测试（用 `dry_run` / stub 避免真实 API 成本）。

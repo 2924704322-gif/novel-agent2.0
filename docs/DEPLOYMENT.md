@@ -34,6 +34,12 @@ cp .env.example .env
 支持任意 OpenAI 兼容 API（DeepSeek / GPT / 通义 / Kimi / 智谱 / 硅基流动 / Ollama 等）。
 模型档位在 `configs/models.yaml` 中配置，密钥用 `${ENV_VAR}` 占位符从环境注入。
 
+> **降级容错（fallback）**：`roles.<角色>.fallback` 可选配置独立的备用接入点
+> （携带自身 `provider` / `model` / 可选 `temperature` / `max_tokens`），主接入点
+> 调用抛 `ProviderError` 时自动切换；主备双失败则抛合并错误。启动探活对主接入点
+> **Fail-Fast**、对 fallback 仅 **warn-only**（备用点不通仍可启动）。fallback 的
+> `provider` 必须已在 `providers` 中定义，否则配置校验 Fail-Fast。
+
 > **Embedding 默认档**：`configs/models.yaml` 的 `embedding` 默认使用硅基流动
 > `BAAI/bge-m3`（`openai_compat`，中文优化），需在 `.env` 配置 `EMBEDDING_API_KEY`。
 > 离线/无 key 时可将 `embedding.type` 改回 `chroma_default`（零依赖）或 `local_bge`
@@ -131,7 +137,16 @@ python -m src.cli.main skills my-novel
 
 # 手动执行指定 Skill（如为角色生成立绘）
 python -m src.cli.main skill-run my-novel image_gen --args '{"name": "林尘"}'
+
+# 完本导出（TXT/EPUB，纯本地零依赖，基线默认启用）
+python -m src.cli.main skill-run my-novel export --args '{"format": "epub"}'
+
+# 章节翻译（走 chat_as 复用降级容错，有 LLM 成本，基线默认关闭）
+python -m src.cli.main skill-run my-novel translate --args '{"chapter": 1, "target_lang": "English"}'
 ```
+
+内置扩展 Skill 详见 `docs/SKILL_GUIDE.md`：`export`（合并定稿章节为 TXT/EPUB）、
+`translate`（逐章翻译落盘 `translations/<lang>/`）。
 ---
 
 
@@ -193,6 +208,9 @@ python tests/test_app_config.py
 python tests/test_hybrid.py
 python tests/test_scheduler.py
 python tests/test_parallel_runner.py
+python tests/test_fallback.py
+python tests/test_export_translate.py
+python tests/test_web_crossvol.py
 python tests/e2e_mock.py
 python tests/smoke_graph.py
 python tests/smoke_memory.py

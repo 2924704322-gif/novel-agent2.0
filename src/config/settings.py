@@ -66,6 +66,19 @@ class ProviderConfig(BaseModel):
         return self
 
 
+class FallbackBinding(BaseModel):
+    """降级接入点绑定：主接入点调用失败时切换到此 provider/model。
+
+    独立携带 provider + model，避免复用主绑定的 model 名（异厂商模型名不同）。
+    temperature / max_tokens 省略时沿用主绑定或调用方传入值。
+    """
+
+    provider: str
+    model: str
+    temperature: Optional[float] = None
+    max_tokens: Optional[int] = None
+
+
 class RoleBinding(BaseModel):
     """角色 → 接入点/模型/参数 绑定。"""
 
@@ -73,7 +86,7 @@ class RoleBinding(BaseModel):
     model: str
     temperature: float = 0.7
     max_tokens: Optional[int] = None
-    fallback: Optional[str] = None  # 降级接入点名（M2 完整实现，M1 预留字段）
+    fallback: Optional[FallbackBinding] = None  # 降级接入点（主接入点失败时切换）
 
 
 class EmbeddingConfig(BaseModel):
@@ -105,9 +118,10 @@ class ModelsConfig(BaseModel):
                     f"角色 [{role}] 绑定了未定义的接入点 [{binding.provider}]，"
                     f"可用接入点: {list(self.providers)}"
                 )
-            if binding.fallback and binding.fallback not in self.providers:
+            if binding.fallback and binding.fallback.provider not in self.providers:
                 raise ValueError(
-                    f"角色 [{role}] 的 fallback [{binding.fallback}] 未在 providers 中定义"
+                    f"角色 [{role}] 的 fallback 接入点 "
+                    f"[{binding.fallback.provider}] 未在 providers 中定义"
                 )
         return self
 

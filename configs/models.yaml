@@ -23,7 +23,10 @@ roles:
     provider: deepseek
     model: deepseek-chat
     temperature: 0.8
-    # fallback: local-ollama          # 可选：降级接入点
+    # 可选：降级接入点（主接入点调用失败时自动切换，需在 providers 中定义该点）
+    # fallback:
+    #   provider: my-claude
+    #   model: claude-3-5-sonnet-20241022
   writer:
     provider: deepseek
     model: deepseek-chat

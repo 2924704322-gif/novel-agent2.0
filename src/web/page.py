@@ -53,17 +53,32 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .empty { color:var(--muted); margin-top:40px; text-align:center; }
   .badge { font-size:11px; padding:2px 8px; border-radius:10px; background:#242a36;
            color:var(--muted); }
+  .mode-badge { font-size:11px; padding:2px 10px; border-radius:10px;
+                background:#1d2530; border:1px solid var(--accent); color:var(--accent); }
+  .xvol { max-width:820px; margin-bottom:20px; }
+  .xvol-card { padding:12px 18px; margin-bottom:12px; border-radius:8px;
+               background:var(--panel); border:1px solid var(--border); }
+  .xvol-card.ok { border-left:3px solid var(--green); }
+  .xvol-card.bad { border-left:3px solid var(--red); }
+  .xvol-card h4 { margin:0 0 6px; font-size:14px; }
+  .xvol-card .tag { font-size:11px; padding:1px 8px; border-radius:8px; margin-left:8px; }
+  .xvol-card .tag.ok { background:#12331c; color:var(--green); }
+  .xvol-card .tag.bad { background:#3a1416; color:var(--red); }
+  .xvol-body { font-size:13px; color:var(--muted); margin-top:6px; }
+  .xvol-body table { border-collapse:collapse; }
+  .xvol-body th,.xvol-body td { border:1px solid var(--border); padding:4px 10px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>📖 小说审阅系统 · <span class="id">__NOVEL_ID__</span></h1>
+  <h1>📖 小说审阅系统 · <span class="id">__NOVEL_ID__</span> <span id="mode"></span></h1>
   <div class="metrics" id="metrics"></div>
 </header>
 <div class="layout">
   <div class="sidebar" id="sidebar"></div>
   <main>
     <div id="pending"></div>
+    <div id="crossvol" class="xvol"></div>
     <div id="detail"><div class="empty">← 从左侧选择章节查看，或等待待审项出现</div></div>
   </main>
 </div>
@@ -146,6 +161,23 @@ function openDraft(text, ch, attempt) {
     `<div style="white-space:pre-wrap">${text.replace(/[<>&]/g,c=>({ '<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div></div>`;
 }
 
+async function loadCrossVolume() {
+  let reports = [];
+  try { reports = (await api("/cross-volume")).reports || []; } catch(e) { return; }
+  const el = document.getElementById("crossvol");
+  if (!reports.length) { el.innerHTML = ""; return; }
+  el.innerHTML = reports.map(r => {
+    const ok = r.consistent !== false;
+    const tag = ok ? '<span class="tag ok">一致</span>'
+                   : '<span class="tag bad">存在冲突</span>';
+    const vols = (r.volumes||[]).join("、");
+    return `<div class="xvol-card ${ok?'ok':'bad'}">
+      <h4>🔗 跨卷审查 · 波次 ${r.wave}（卷 ${vols}）${tag}
+        <span class="badge">${r.issue_count||0} 处问题</span></h4>
+      <div class="xvol-body">${r.html||""}</div></div>`;
+  }).join("");
+}
+
 function toggleFeedback() {
   const fb=document.getElementById("fb"), fa=document.getElementById("fb-actions");
   fb.style.display = fa.style.display = "block";
@@ -165,6 +197,9 @@ async function poll() {
     const s = await api("/status");
     renderMetrics(s.metrics);
     renderPending(s.pending);
+    document.getElementById("mode").innerHTML =
+        s.parallel ? '<span class="mode-badge">⚡ 并行模式</span>' : '';
+    await loadCrossVolume();
     if (!current) await loadChapters();
     if (s.error) document.getElementById("pending").innerHTML =
         `<div class="pending-bar" style="border-color:#f85149"><b>生成异常：</b>${s.error}</div>`;
