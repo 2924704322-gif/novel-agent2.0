@@ -77,6 +77,7 @@ def main() -> None:
         primary_field_name="id",
         vector_field_name="vector",
         enable_dynamic_field=True,
+        consistency_level="Strong",  # 与 MilvusIndex 建集对齐：迁移后立即可验证
     )
 
     # 3) 分批插入（保留原始向量与元数据）

@@ -74,6 +74,9 @@ class MilvusIndex:
             primary_field_name="id",
             vector_field_name="vector",
             enable_dynamic_field=True,  # 标量元数据以动态字段存储，支持 filter
+            # 强一致：insert/delete 后立即可见，与 Chroma 的同步语义对齐；
+            # 默认 Bounded 会使 upsert 后的 count/query 读到旧快照（P2 端到端实测）
+            consistency_level="Strong",
         )
         logger.info("Milvus 集合已创建: %s (dim=%d)", self._collection, self._dim)
 

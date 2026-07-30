@@ -235,10 +235,19 @@ python tests/deploy_verify.py
 
 ---
 
-## 7. Milvus 端到端 / 并行压测（P2）
+## 7. v1.0 遗留验证项（Milvus 端到端 / 并行压测 / Ollama 场景 B）
 
-以下两项依赖外部基础设施（Milvus 服务 / 真实 API 成本），不在本机沙箱内跑，
-此处记录可复现方案；两个脚本均在前置未满足时优雅跳过（退出码 0）。
+以下三项**代码已实现、回归已 Mock 覆盖，但依赖外部基础设施（Milvus 服务 /
+真实 API 成本 / 本地 Ollama）尚未真实验证**，为 v1.0 收尾的正式遗留项
+（对应实施计划书 §10.2）。相关脚本均在前置未满足时优雅跳过（退出码 0）。
+
+前置条件总览：
+
+| # | 遗留项 | 前置条件 | 成本 | 验证入口 |
+|---|--------|----------|------|----------|
+| 1 | Milvus 端到端 + 迁移 | Docker（Milvus standalone，端口 19530）+ `pip install pymilvus` | 免费 | `tests/live_milvus_e2e.py`，见 §7.1 |
+| 2 | 大规模并行压测 | 真实 `DEEPSEEK_API_KEY` + `EMBEDDING_API_KEY`，多独立卷大纲 | 约 50-150 元 API 费 | `create --parallel`，见 §7.2 |
+| 3 | Ollama 本地直出（场景 B） | 安装 Ollama + `ollama pull qwen2.5:0.5b`（端口 11434） | 免费 | `tests/live_provider_switch.py`，见 §7.3 |
 
 ### 7.1 Milvus 端到端冒烟
 
@@ -264,3 +273,11 @@ python tests/deploy_verify.py
    真实并行度又受同一波次独立卷数限制（见 `scheduler.parallel_draft_wave`）。
 4. 落盘经 `store_lock` 串行化（Git 提交非线程安全），LLM 调用仍并行；瓶颈在 LLM，
    锁开销可忽略。采集每波耗时与总时长（`run_parallel` 提供 `wave_report_cb`）评估加速比。
+
+### 7.3 Ollama 本地模型直出（多 provider 场景 B）
+
+验证 D3 "本地模型（Ollama 等）可挂载"承诺：以 Ollama 作为主接入点直出
+（断言 `used_fallback is False`，即非降级路径）。前置步骤与端点配置详见
+§2 「多 provider 冒烟」：安装并启动 Ollama → `ollama pull qwen2.5:0.5b` →
+`python tests/live_provider_switch.py`。场景 A（构造降级）不依赖 Ollama，
+始终随脚本运行。
