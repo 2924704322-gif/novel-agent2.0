@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import Optional
 
 from src.agents.prompt_loader import render_prompt
+from src.agents.schemas import NegotiationOutput, ReviewOutput
 from src.llm.base import ChatMessage, ChatResult
 from src.llm.registry import ModelRegistry
+from src.llm.structured import chat_structured
 from src.memory.memory_manager import ChapterContext
 from src.utils.logger import get_logger
 
@@ -67,6 +69,17 @@ def _fmt_state_board(items: list[dict]) -> str:
     )
 
 
+def fmt_review_issues(review: ReviewOutput) -> str:
+    """审查问题清单 → 带序号的文本（协商/仲裁提示词共用，序号与 index 对齐）。"""
+    lines = [
+        f"{i}. [{issue.severity}/{issue.dimension}] {issue.description}"
+        + (f"（原文「{issue.quote}」）" if issue.quote else "")
+        + f" → 建议：{issue.suggestion}"
+        for i, issue in enumerate(review.issues, 1)
+    ]
+    return "\n".join(lines) if lines else "（无）"
+
+
 class Writer:
     """章节正文生成；支持携带 Editor 问题清单 / 人工意见的重写。"""
 
@@ -117,3 +130,23 @@ class Writer:
             result.usage.get("completion_tokens", "?"),
         )
         return result
+
+    def respond_issues(
+        self, ctx: ChapterContext, review: ReviewOutput, chapter_text: str
+    ) -> NegotiationOutput:
+        """对话协商（P4-A）：对 Editor 问题清单逐条回应（采纳/申辩）。"""
+        prompt = render_prompt(
+            "writer_negotiate",
+            chapter=ctx.chapter,
+            outline=ctx.outline,
+            issues=fmt_review_issues(review),
+            comment=review.comment or "（无）",
+            chapter_text=chapter_text,
+        )
+        logger.info(
+            "Writer: 第 %d 章对 %d 条审查问题逐条回应（协商）...",
+            ctx.chapter, len(review.issues),
+        )
+        return chat_structured(
+            self._registry, ROLE, [ChatMessage("user", prompt)], NegotiationOutput
+        )

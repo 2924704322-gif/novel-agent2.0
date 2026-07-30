@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 from src.agents.prompt_loader import render_prompt
-from src.agents.schemas import CrossVolumeReviewOutput, ReviewOutput
-from src.agents.writer import _fmt_characters, _fmt_foreshadowing, _fmt_list
+from src.agents.schemas import (
+    ArbitrationOutput,
+    CrossVolumeReviewOutput,
+    NegotiationOutput,
+    ReviewOutput,
+)
+from src.agents.writer import (
+    _fmt_characters,
+    _fmt_foreshadowing,
+    _fmt_list,
+    fmt_review_issues,
+)
 from src.llm.base import ChatMessage
 from src.llm.registry import ModelRegistry
 from src.llm.structured import chat_structured
@@ -28,6 +38,38 @@ def verdict_of(score: float) -> str:
     if score >= PARTIAL_THRESHOLD:
         return "partial_rewrite"
     return "full_rewrite"
+
+
+def _fmt_responses(negotiation: NegotiationOutput) -> str:
+    """Writer 逐条回应 → 仲裁提示词文本。"""
+    lines = [
+        f"{r.index}. [{'采纳' if r.stance == 'accept' else '申辩'}] {r.reply}"
+        for r in negotiation.responses
+    ]
+    return "\n".join(lines) if lines else "（无）"
+
+
+def negotiate_revision(pipe, ctx, review: ReviewOutput, chapter_text: str):
+    """对话协商编排（P4-A）：Writer 逐条回应 → Editor 仲裁 → 定向修改清单。
+
+    graph.py 与 scheduler.draft_chapter 共用。返回值语义：
+    - 非空 str：仲裁后的定向修改指令（替代 issues_digest）
+    - ""：全部问题被豁免，调用方应跳过重写直接送人审
+    - None：协商链路异常/无可协商项，调用方回退 issues_digest
+    """
+    if not review.issues:
+        return None
+    try:
+        negotiation = pipe.writer.respond_issues(ctx, review, chapter_text)
+        arb = pipe.editor.arbitrate(ctx, review, negotiation)
+    except Exception as exc:  # noqa: BLE001 - 协商失败不阻断主流程
+        logger.warning("第 %d 章协商链路异常，回退问题清单直接重写：%s", ctx.chapter, exc)
+        return None
+    if not arb.items:
+        # 仲裁结果缺失视为协商无效，不能误判为全部豁免
+        logger.warning("第 %d 章仲裁结果为空，回退问题清单直接重写", ctx.chapter)
+        return None
+    return Editor.arbitration_digest(review, arb)
 
 
 class Editor:
@@ -115,6 +157,50 @@ class Editor:
                 + f" → {issue.suggestion}"
             )
         return "\n".join(lines)
+
+    # ---------- 对话协商（v2.0 P4-A：partial_rewrite 时 Writer↔Editor 磋稿） ----------
+
+    def arbitrate(
+        self, ctx: ChapterContext, review: ReviewOutput, negotiation: NegotiationOutput
+    ) -> ArbitrationOutput:
+        """对 Writer 的逐条回应做最终仲裁（revise 坚持修改 / waive 接受申辩豁免）。"""
+        logger.info("Editor: 第 %d 章仲裁 Writer 回应（协商）...", ctx.chapter)
+        prompt = render_prompt(
+            "editor_arbitrate",
+            chapter=ctx.chapter,
+            issues=fmt_review_issues(review),
+            responses=_fmt_responses(negotiation),
+        )
+        arb = chat_structured(
+            self._registry, ROLE, [ChatMessage("user", prompt)], ArbitrationOutput
+        )
+        revise = sum(1 for it in arb.items if it.final == "revise")
+        logger.info(
+            "Editor: 第 %d 章仲裁完成（坚持修改 %d / 豁免 %d）",
+            ctx.chapter, revise, len(arb.items) - revise,
+        )
+        return arb
+
+    @staticmethod
+    def arbitration_digest(review: ReviewOutput, arb: ArbitrationOutput) -> str:
+        """仲裁清单 → Writer 定向修改指令（仅 final=revise 项；全部豁免返回空串）。"""
+        issue_map = dict(enumerate(review.issues, 1))
+        lines = []
+        for item in arb.items:
+            if item.final != "revise":
+                continue
+            issue = issue_map.get(item.index)
+            severity = issue.severity if issue else "minor"
+            directive = item.directive.strip() or (issue.suggestion if issue else "")
+            quote = f"（原文「{issue.quote}」）" if issue and issue.quote else ""
+            lines.append(f"{len(lines) + 1}. [{severity}] {directive}{quote}")
+        if not lines:
+            return ""
+        return (
+            f"Editor 总评：{review.comment}（总分 {review.overall}）\n"
+            "经协商仲裁后的定向修改清单（其余问题已豁免，未提及处不要改动）：\n"
+            + "\n".join(lines)
+        )
 
     # ---------- 跨卷一致性合并审查（R2，卷级并行波次完成后执行） ----------
 

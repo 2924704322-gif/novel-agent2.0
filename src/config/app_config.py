@@ -46,6 +46,8 @@ class GenerationConfig(BaseModel):
     default_target_words: int = 3000
     max_partial_retries: int = 2
     max_full_retries: int = 2
+    # 对话协商协作模式（v2.0 P4-A）：partial_rewrite 时 Writer↔Editor 磋稿后定向修订
+    negotiation_enabled: bool = False
 
 
 class AppConfig(BaseModel):

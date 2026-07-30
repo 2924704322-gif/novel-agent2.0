@@ -54,6 +54,7 @@ def build_pipeline(novel_id: str, target_words: int = 3000) -> Pipeline:
         summarizer=Summarizer(registry),
         bus=bus,
         skills=skills,
+        gen_config=app_config.generation,
     )
 
 

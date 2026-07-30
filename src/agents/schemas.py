@@ -90,6 +90,28 @@ class ReviewOutput(BaseModel):
         return round((self.consistency + self.plot + self.continuity + self.prose) / 4, 2)
 
 
+# ---------- 对话协商（v2.0 P4-A：partial_rewrite 时 Writer↔Editor 磋稿协商） ----------
+
+class IssueResponse(BaseModel):
+    index: int = Field(description="对应问题清单序号，从 1 开始")
+    stance: Literal["accept", "dispute"] = Field(description="accept 采纳 / dispute 申辩")
+    reply: str = Field(description="accept 时为修改思路；dispute 时为有依据的申辩理由")
+
+
+class NegotiationOutput(BaseModel):
+    responses: list[IssueResponse] = Field(description="逐条回应，与问题清单一一对应")
+
+
+class ArbitrationItem(BaseModel):
+    index: int = Field(description="对应问题清单序号，从 1 开始")
+    final: Literal["revise", "waive"] = Field(description="revise 坚持修改 / waive 接受申辩豁免")
+    directive: str = Field(default="", description="revise 时的最终修改指令；waive 时留空")
+
+
+class ArbitrationOutput(BaseModel):
+    items: list[ArbitrationItem] = Field(description="逐条仲裁，与问题清单一一对应")
+
+
 # ---------- Editor 跨卷一致性合并审查（R2，卷级并行后执行） ----------
 
 class CrossVolumeIssue(BaseModel):

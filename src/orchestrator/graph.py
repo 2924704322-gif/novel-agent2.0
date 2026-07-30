@@ -17,13 +17,15 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from src.agents.architect import Architect
-from src.agents.editor import Editor, verdict_of
+from src.agents.editor import Editor, negotiate_revision, verdict_of
 from src.agents.summarizer import Summarizer
 from src.agents.writer import Writer, human_revision_notes
+from src.config.app_config import GenerationConfig
 from src.llm.registry import ModelRegistry
 from src.memory.md_store import MdStore
 from src.memory.memory_manager import ChapterContext, MemoryManager
 from src.orchestrator.finalize import finalize_chapter
+from src.orchestrator.scheduler import generation_config
 from src.orchestrator.state import NovelState, plan_for_chapter
 from src.skills.memory_bus import EVENT_OUTLINE_APPROVED, MemoryBus
 from src.utils.logger import get_logger
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
+# 默认重试上限（D6）；实际生效值经 generation_config 从分层配置读取（P4-A 接线）
 MAX_PARTIAL_RETRIES = 2
 MAX_FULL_RETRIES = 2
 
@@ -51,6 +54,8 @@ class Pipeline:
     # Skill 扩展（M3 / T3.3）：记忆总线 + 已启用 Skill 容器（可缺省，核心流程零依赖）
     bus: Optional[MemoryBus] = None
     skills: Optional["SkillRegistry"] = None
+    # 生成流程参数（P4-A）：缺省时 generation_config 回退全局分层配置
+    gen_config: Optional[GenerationConfig] = None
 
 
 def build_graph(pipe: Pipeline, checkpoint_db: Path):
@@ -165,17 +170,28 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
         review = pipe.editor.review_chapter(ctx, state["draft_text"], state["attempt"])
         verdict = verdict_of(review.overall)
         updates: dict = {"review": review.model_dump(), "verdict": verdict}
+        gen = generation_config(pipe)
 
         if verdict == "partial_rewrite":
-            if state.get("partial_retries", 0) < MAX_PARTIAL_RETRIES:
-                updates["partial_retries"] = state.get("partial_retries", 0) + 1
-                updates["revision_notes"] = (
-                    "【局部重写】" + Editor.issues_digest(review)
+            if state.get("partial_retries", 0) < gen.max_partial_retries:
+                notes = (
+                    negotiate_revision(pipe, ctx, review, state["draft_text"])
+                    if gen.negotiation_enabled else None
                 )
+                if notes == "":
+                    # 协商后全部问题被豁免：不设 revision_notes，路由将直接送人审
+                    logger.info(
+                        "第 %d 章协商后全部问题豁免，直接送人审", state["current_chapter"]
+                    )
+                else:
+                    updates["partial_retries"] = state.get("partial_retries", 0) + 1
+                    updates["revision_notes"] = (
+                        "【局部重写】" + (notes or Editor.issues_digest(review))
+                    )
             else:
                 updates["retry_exceeded"] = True
         elif verdict == "full_rewrite":
-            if state.get("full_retries", 0) < MAX_FULL_RETRIES:
+            if state.get("full_retries", 0) < gen.max_full_retries:
                 updates["full_retries"] = state.get("full_retries", 0) + 1
                 updates["revision_notes"] = (
                     "【整章重写】上一稿总分过低，请抛弃原稿结构重新创作。问题清单：\n"
@@ -193,6 +209,9 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
                     "第 %d 章自动重试超限，携带问题标注强制送人审",
                     state["current_chapter"],
                 )
+            return "human_review"
+        if not state.get("revision_notes"):
+            # 协商豁免全部问题：无修改指令即送人审（P4-A）
             return "human_review"
         return "writer"
 

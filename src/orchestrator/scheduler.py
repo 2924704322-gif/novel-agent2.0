@@ -18,16 +18,24 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from typing import Optional
 
-from src.agents.editor import Editor, verdict_of
+from src.agents.editor import Editor, negotiate_revision, verdict_of
+from src.config.app_config import GenerationConfig, get_app_config
 from src.memory.memory_manager import ChapterContext
 from src.orchestrator.state import NovelState, chapter_plans
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# 与 graph.py 的 D6 分级打回重试上限保持一致
+# 默认重试上限（D6）；实际生效值经 generation_config 从分层配置读取（P4-A 接线）
 MAX_PARTIAL_RETRIES = 2
 MAX_FULL_RETRIES = 2
+
+
+def generation_config(pipe) -> GenerationConfig:
+    """取生成流程参数：优先 Pipeline 装配注入（pipe.gen_config），
+    缺省回退全局分层配置（含测试 mock pipe）。"""
+    cfg = getattr(pipe, "gen_config", None)
+    return cfg if cfg is not None else get_app_config().generation
 
 
 # ---------- 依赖解析与拓扑分层 ----------
@@ -88,6 +96,7 @@ def draft_chapter(pipe, plan: dict, ctx: ChapterContext,
     """
     chapter = plan["chapter"]
     volume = plan["volume"]
+    gen = generation_config(pipe)
     attempt = start_attempt
     draft_text = previous_text
     partial_retries = 0
@@ -128,14 +137,22 @@ def draft_chapter(pipe, plan: dict, ctx: ChapterContext,
         if verdict == "pass":
             break
         if verdict == "partial_rewrite":
-            if partial_retries < MAX_PARTIAL_RETRIES:
+            if partial_retries < gen.max_partial_retries:
+                notes = (
+                    negotiate_revision(pipe, ctx, review, draft_text)
+                    if gen.negotiation_enabled else None
+                )
+                if notes == "":
+                    # 协商后全部问题被豁免：跳过重写直接送人审
+                    logger.info("第 %d 章协商后全部问题豁免，直接送人审", chapter)
+                    break
                 partial_retries += 1
-                revision_notes = "【局部重写】" + Editor.issues_digest(review)
+                revision_notes = "【局部重写】" + (notes or Editor.issues_digest(review))
                 continue
             retry_exceeded = True
             break
         else:  # full_rewrite
-            if full_retries < MAX_FULL_RETRIES:
+            if full_retries < gen.max_full_retries:
                 full_retries += 1
                 revision_notes = (
                     "【整章重写】上一稿总分过低，请抛弃原稿结构重新创作。问题清单：\n"
