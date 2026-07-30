@@ -79,6 +79,21 @@ items:
   planted_ch: 6
   resolve_ch: 9
   status: open
+- desc: 陈墨的能力消耗导致眩晕，暗示过度使用可能有更严重代价
+  id: f016
+  planted_ch: 7
+  resolve_ch: 9
+  status: open
+- desc: 神秘买家收购特殊涂鸦，身份不明，可能涉及第九处或异能者组织
+  id: f017
+  planted_ch: 7
+  resolve_ch: 9
+  status: open
+- desc: 陈墨计划尝试画金属匕首或盾牌，暗示其能力可用于创造武器
+  id: f018
+  planted_ch: 7
+  resolve_ch: 9
+  status: open
 ---
 
 # 伏笔表
