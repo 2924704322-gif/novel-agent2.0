@@ -14,7 +14,8 @@ items:
   id: f003
   planted_ch: 6
   resolve_ch: 9
-  status: open
+  resolved_ch: 6
+  status: resolved
 - desc: 苏晴失忆后笔记本上出现“第九处”字样，暗示她可能曾与第九处有过接触。
   id: f004
   planted_ch: 4
@@ -71,6 +72,11 @@ items:
 - desc: 赵小雨失踪，其信中提到化工厂地下室活人实验，带头者右虎口有疤，暗示该组织与第九处及老鬼有关。
   id: f014
   planted_ch: 5
+  resolve_ch: 9
+  status: open
+- desc: 苏晴记忆中出现一个戴金丝眼镜、左脸颊有疤痕的白大褂男人，身份不明，可能与第九处档案室有关。
+  id: f015
+  planted_ch: 6
   resolve_ch: 9
   status: open
 ---
