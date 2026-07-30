@@ -43,6 +43,15 @@ cp .env.example .env
 > **可追溯性**：每章草稿 frontmatter 记录实际生成的 `model`（`provider/model` 格式）
 > 与 `used_fallback` 标记；一旦触发降级，Web 审阅页与 CLI 人审/`status` 均以醒目标识
 > 提示「已降级备用接入点」，便于人工复核降级章节质量。
+>
+> **多 provider 冒烟**：`tests/live_provider_switch.py` 覆盖两个场景——
+> 场景 A（需 `DEEPSEEK_API_KEY`，始终运行）构造「不可达主接入点 + DeepSeek 备用」，
+> 断言自动降级且 `used_fallback is True`；场景 B（真实第二 provider，可选）在本机
+> Ollama 可用时以 `ollama` 直出并断言 `used_fallback is False`，不可用则优雅跳过。
+> 启用场景 B 的前置：安装并启动 Ollama（默认 `http://localhost:11434`）→
+> `ollama pull qwen2.5:0.5b`（或用 `OLLAMA_MODEL` 覆盖，`OLLAMA_HOST`/`OLLAMA_PORT`
+> 覆盖端点）→ 重跑脚本；Ollama 以 OpenAI 兼容端点 `http://localhost:11434/v1` 接入，
+> 对应 `models.yaml` 中 `providers.ollama.type: openai_compat`。
 
 > **Embedding 默认档**：`configs/models.yaml` 的 `embedding` 默认使用硅基流动
 > `BAAI/bge-m3`（`openai_compat`，中文优化），需在 `.env` 配置 `EMBEDDING_API_KEY`。
