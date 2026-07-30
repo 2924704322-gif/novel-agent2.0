@@ -4,12 +4,14 @@ items:
   id: f001
   planted_ch: 3
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 老鬼多次提及“大人物”幕后主使，但未露面。
   id: f002
   planted_ch: 2
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 第九处叛逃研究员留下的实验记录，暗示异能消除手术有严重副作用。
   id: f003
   planted_ch: 6
@@ -26,12 +28,14 @@ items:
   id: f005
   planted_ch: 9
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 李正对三位主角的态度各异，暗示他对不同异能者的管理策略。
   id: f006
   planted_ch: 3
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 废弃化工厂的异常订单，配送费三倍，要求当面现金交易，暗示危险或阴谋。
   id: f007
   planted_ch: 1
@@ -48,17 +52,20 @@ items:
   id: f009
   planted_ch: 2
   resolve_ch: 4
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 老鬼的同伙逃脱，身份不明，可能后续对林晓或林悦构成威胁。
   id: f010
   planted_ch: 3
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 林晓的时间回溯能力代价为寿命，且使用次数越多代价越大，暗示后续可能因能力使用而加速死亡。
   id: f011
   planted_ch: 3
   resolve_ch: 9
-  status: open
+  resolved_ch: 9
+  status: resolved
 - desc: 苏晴获得一张名片，地址为海城市东城区废弃化工厂三楼，背面写着“别相信任何人”，暗示该地点隐藏重要秘密或危险。
   id: f012
   planted_ch: 4
