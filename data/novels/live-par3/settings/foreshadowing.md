@@ -30,6 +30,11 @@ items:
   planted_ch: 3
   resolve_ch: 9
   status: open
+- desc: 废弃化工厂的异常订单，配送费三倍，要求当面现金交易，暗示危险或阴谋。
+  id: f007
+  planted_ch: 1
+  resolve_ch: 3
+  status: open
 ---
 
 # 伏笔表
