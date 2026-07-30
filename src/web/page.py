@@ -69,6 +69,21 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .xvol-body { font-size:13px; color:var(--muted); margin-top:6px; }
   .xvol-body table { border-collapse:collapse; }
   .xvol-body th,.xvol-body td { border:1px solid var(--border); padding:4px 10px; }
+  .queue { max-width:820px; margin-bottom:16px; display:flex; flex-wrap:wrap;
+           gap:8px; align-items:center; }
+  .queue .q-label { font-size:13px; color:var(--muted); }
+  .queue .chip { font-size:12px; padding:4px 12px; border-radius:14px; cursor:pointer;
+                 background:var(--panel); border:1px solid var(--yellow);
+                 color:var(--yellow); }
+  .queue .chip:hover { background:#242a36; }
+  .btn-diff { background:transparent; color:var(--accent); border-color:var(--accent); }
+  .diff { line-height:1.7; font-size:14px; }
+  .diff span { display:block; white-space:pre-wrap; padding:0 6px; border-radius:3px; }
+  .diff .d-add { background:#12331c; color:#7ee2a8; }
+  .diff .d-del { background:#3a1416; color:#f0938e; text-decoration:line-through; }
+  .trend { max-width:820px; margin-bottom:20px; padding:14px 18px;
+           background:var(--panel); border:1px solid var(--border); border-radius:8px; }
+  .trend h3 { margin:0 0 8px; font-size:14px; }
 </style>
 </head>
 <body>
@@ -80,6 +95,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
   <div class="sidebar" id="sidebar"></div>
   <main>
     <div id="pending"></div>
+    <div id="queue"></div>
+    <div id="trend"></div>
     <div id="crossvol" class="xvol"></div>
     <div id="detail"><div class="empty">← 从左侧选择章节查看，或等待待审项出现</div></div>
   </main>
@@ -133,9 +150,14 @@ async function openChapter(ch) {
   document.getElementById("detail").innerHTML = html;
 }
 
+let pendingKey = null, lastPending = null;
+
 function renderPending(p) {
   const el = document.getElementById("pending");
-  if (!p) { el.innerHTML = ""; return; }
+  if (!p) { el.innerHTML = ""; pendingKey = null; lastPending = null; return; }
+  const key = p.type + ":" + (p.chapter||0) + ":" + (p.attempt||1);
+  if (key === pendingKey) return;   // 同一待审项不重绘，避免轮询清空反馈输入
+  pendingKey = key; lastPending = p;
   let title, body = "";
   if (p.type === "outline_review") {
     title = "📋 大纲待审：《" + (p.outline.book_title||"") + "》";
@@ -151,6 +173,7 @@ function renderPending(p) {
       body += `<p>Editor 评分：<b>${ov}</b>（一致性${r.consistency}/大纲${r.plot}/衔接${r.continuity}/文笔${r.prose}）</p>`;
       if (r.comment) body += `<p><i>${r.comment}</i></p>`;
     }
+    if (p.previous_draft) body += `<p><button class="btn-diff" onclick="openDiff()">↔ 对比上一稿（第${p.previous_attempt}稿 → 第${p.attempt||1}稿）</button></p>`;
     if (p.draft_text) openDraft(p.draft_text, p.chapter, p.attempt);
   }
   el.innerHTML = `<div class="pending-bar"><h3>${title}</h3>${body}
@@ -162,10 +185,74 @@ function renderPending(p) {
     </div></div>`;
 }
 
+function esc(t) {
+  return String(t).replace(/[<>&]/g,c=>({ '<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+}
+
 function openDraft(text, ch, attempt) {
   document.getElementById("detail").innerHTML =
     `<div class="content"><h2>第${ch}章 · 第${attempt}稿（待审）</h2>` +
-    `<div style="white-space:pre-wrap">${text.replace(/[<>&]/g,c=>({ '<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div></div>`;
+    `<div style="white-space:pre-wrap">${esc(text)}</div></div>`;
+}
+
+// 行级 LCS diff：返回 [op, line] 序列，op ∈ {"=","-","+"}
+function lineDiff(a, b) {
+  const A = a.split("\n"), B = b.split("\n"), n = A.length, m = B.length;
+  const dp = Array.from({length:n+1}, () => new Array(m+1).fill(0));
+  for (let i=n-1; i>=0; i--) for (let j=m-1; j>=0; j--)
+    dp[i][j] = A[i]===B[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const ops = []; let i=0, j=0;
+  while (i<n && j<m) {
+    if (A[i]===B[j]) { ops.push(["=",A[i]]); i++; j++; }
+    else if (dp[i+1][j] >= dp[i][j+1]) { ops.push(["-",A[i]]); i++; }
+    else { ops.push(["+",B[j]]); j++; }
+  }
+  while (i<n) ops.push(["-",A[i++]]);
+  while (j<m) ops.push(["+",B[j++]]);
+  return ops;
+}
+
+function openDiff() {
+  const p = lastPending;
+  if (!p || !p.previous_draft) return;
+  const html = lineDiff(p.previous_draft, p.draft_text||"").map(([op,line]) => {
+    const cls = op==="+" ? "d-add" : op==="-" ? "d-del" : "";
+    return `<span class="${cls}">${esc(line)||" "}</span>`;
+  }).join("");
+  document.getElementById("detail").innerHTML =
+    `<div class="content"><h2>第${p.chapter}章 · 第${p.previous_attempt}稿 → 第${p.attempt}稿 对比</h2>` +
+    `<p><button onclick="openDraft(lastPending.draft_text, lastPending.chapter, lastPending.attempt)">← 返回当前稿</button></p>` +
+    `<div class="diff">${html}</div></div>`;
+}
+
+async function loadQueue() {
+  let q = [];
+  try { q = (await api("/queue")).queue || []; } catch(e) { return; }
+  const el = document.getElementById("queue");
+  if (!q.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="queue"><span class="q-label">⏳ 待审队列（${q.length}）</span>` +
+    q.map(it => `<span class="chip" onclick="openChapter(${it.chapter})">` +
+      `第${it.chapter}章${it.title ? ' ' + esc(it.title) : ''}` +
+      `${it.overall != null ? ' · ' + it.overall + '分' : ''}</span>`).join("") + `</div>`;
+}
+
+function renderTrend(hist) {
+  const el = document.getElementById("trend");
+  if (!hist || !hist.length) { el.innerHTML = ""; return; }
+  const W=780, H=120, P=24, n=hist.length;
+  const x = i => n===1 ? W/2 : P + i*(W-2*P)/(n-1);
+  const y = v => H-P - (v/10)*(H-2*P);
+  const pts = hist.map((h,i) => `${x(i)},${y(h.overall)}`).join(" ");
+  const dots = hist.map((h,i) =>
+    `<circle cx="${x(i)}" cy="${y(h.overall)}" r="3.5" fill="${h.attempt>1?'#d29922':'#4f8cff'}">` +
+    `<title>第${h.chapter}章 第${h.attempt}稿：${h.overall}</title></circle>` +
+    `<text x="${x(i)}" y="${H-6}" font-size="10" fill="#8a92a3" text-anchor="middle">${h.chapter}-${h.attempt}</text>`
+  ).join("");
+  el.innerHTML = `<div class="trend"><h3>📈 评分趋势（本次会话，黄点为重稿）</h3>` +
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+    `<line x1="${P}" y1="${y(6)}" x2="${W-P}" y2="${y(6)}" stroke="#2a2f3a" stroke-dasharray="4 4"/>` +
+    `<polyline points="${pts}" fill="none" stroke="#4f8cff" stroke-width="1.5" opacity="0.7"/>` +
+    dots + `</svg></div>`;
 }
 
 async function loadCrossVolume() {
@@ -196,6 +283,7 @@ async function decide(action) {
   if (action==="reject" && !feedback.trim()) { alert("请填写打回意见"); return; }
   await api("/decision", {method:"POST", headers:{"Content-Type":"application/json"},
     body: JSON.stringify({action, feedback})});
+  pendingKey = null;   // 允许下一个待审项（含同键的新大纲稿）重绘
   document.getElementById("pending").innerHTML = "<p style='color:#8a92a3'>已提交，生成中...</p>";
 }
 
@@ -204,9 +292,11 @@ async function poll() {
     const s = await api("/status");
     renderMetrics(s.metrics);
     renderPending(s.pending);
+    renderTrend(s.review_history || []);
     document.getElementById("mode").innerHTML =
         s.parallel ? '<span class="mode-badge">⚡ 并行模式</span>' : '';
     await loadCrossVolume();
+    await loadQueue();
     if (!current) await loadChapters();
     if (s.error) document.getElementById("pending").innerHTML =
         `<div class="pending-bar" style="border-color:#f85149"><b>生成异常：</b>${s.error}</div>`;

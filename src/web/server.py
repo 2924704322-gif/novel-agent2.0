@@ -47,6 +47,9 @@ class ReviewSession:
         self._workers = 0            # 并行工作线程数（0=自适应）
         self._chapters: Optional[int] = None
         self._last_wave: Optional[dict] = None  # 最近一次跨卷审查概要（展示用）
+        # v2.0 P2：重稿 diff 与评分趋势（会话内存态，不落盘）
+        self._draft_cache: dict[int, dict] = {}    # chapter -> {attempt, text}
+        self._review_history: list[dict] = []      # [{chapter, attempt, overall}]
 
     @property
     def novel_dir(self) -> Path:
@@ -166,7 +169,7 @@ class ReviewSession:
     def _await_decision(self, payload: dict) -> dict:
         """挂起等待前端提交决定。"""
         with self._cond:
-            self._pending = payload
+            self._pending = self._enrich_chapter_payload(payload)
             self._resume = None
             self._cond.notify_all()
             while self._resume is None:
@@ -175,6 +178,32 @@ class ReviewSession:
             self._resume = None
             self._pending = None
             return decision
+
+    def _enrich_chapter_payload(self, payload: dict) -> dict:
+        """章节待审 payload 增强（P2）：附上一稿供 diff，累积评分历史。
+
+        调用方已持锁（_cond 与 _lock 同底层锁），直接读写会话态。
+        """
+        if payload.get("type") != "chapter_review":
+            return payload
+        ch = payload.get("chapter")
+        attempt = payload.get("attempt", 1)
+        enriched = dict(payload)
+        cached = self._draft_cache.get(ch)
+        if cached and cached["attempt"] < attempt:
+            enriched["previous_draft"] = cached["text"]
+            enriched["previous_attempt"] = cached["attempt"]
+        self._draft_cache[ch] = {"attempt": attempt,
+                                 "text": payload.get("draft_text", "")}
+        r = payload.get("review") or {}
+        if r and all(k in r for k in ("consistency", "plot", "continuity", "prose")):
+            overall = round(
+                (r["consistency"] + r["plot"] + r["continuity"] + r["prose"]) / 4, 2
+            )
+            self._review_history.append(
+                {"chapter": ch, "attempt": attempt, "overall": overall}
+            )
+        return enriched
 
     def submit_decision(self, decision: dict) -> None:
         with self._cond:
@@ -193,6 +222,7 @@ class ReviewSession:
                 "pending": self._pending,
                 "parallel": self._parallel,
                 "last_wave": self._last_wave,
+                "review_history": list(self._review_history),
             }
 
 
@@ -305,6 +335,31 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
     def pending() -> JSONResponse:
         """当前待人审项（大纲或章节）。"""
         return JSONResponse(session.snapshot())
+
+    @app.get("/api/queue")
+    def queue() -> JSONResponse:
+        """待审队列（P2）：波次内已起草尚未定稿的章节（status=draft）升序。"""
+        store = _store()
+        if not store.root.exists():
+            return JSONResponse({"queue": []})
+        items = []
+        for doc in sorted(
+            store.list_chapters(), key=lambda d: d.metadata.get("chapter", 0)
+        ):
+            if doc.metadata.get("status") != "draft":
+                continue
+            ch = doc.metadata.get("chapter")
+            entry = {
+                "chapter": ch,
+                "volume": doc.metadata.get("volume"),
+                "title": doc.metadata.get("title", ""),
+                "attempt": doc.metadata.get("attempt"),
+            }
+            rel = store.review_rel_path(ch)
+            if store.exists(rel):
+                entry["overall"] = store.read(rel).metadata.get("overall")
+            items.append(entry)
+        return JSONResponse({"queue": items})
 
     class Decision(BaseModel):
         action: str          # approve / reject
