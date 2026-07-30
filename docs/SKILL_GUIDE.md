@@ -176,6 +176,17 @@ ModelRegistry」两类典型接入方式。
 正文自动剥离首个 Markdown 标题避免与章节标题重复。**EPUB 仅用标准库 `zipfile`
 构造合法 EPUB 2.0.1（mimetype/container/opf/ncx/xhtml），无第三方依赖**。
 
+EPUB 增强（v2.0 P4-C）：
+
+- **封面**：`cover_path` 显式指定（相对路径基于小说根目录），缺省自动探测
+  `settings/cover.jpg|.jpeg|.png`。存在时打包 `OEBPS/images/cover.*`，opf 加
+  `<meta name="cover" .../>` 与 cover.xhtml 封面页（spine 首项）；不存在则跳过不阻塞。
+- **卷级目录**：多卷书 toc.ncx 生成两级 navPoint（卷节点 → 章节点），卷名取
+  `settings/outline.md` frontmatter `volumes` 数组的标题，缺失回退「第 N 卷」；
+  全书仅 1 卷时维持平铺。
+- **元数据**：opf 增加 `<dc:creator>`（outline frontmatter `author`，缺省省略该标签）
+  与 `<dc:date>`。
+
 配置（`ExportSettings`，`base.yaml` 基线默认启用，纯本地零成本）：
 
 ```yaml
@@ -185,6 +196,7 @@ skills:
     format: txt              # 默认格式：txt / epub
     include_unapproved: false # 是否纳入未定稿章节
     auto_export_on_finale: false # 订阅记忆总线：末章定稿时自动全书导出
+    # cover_path: null        # 封面图路径；缺省自动探测 settings/cover.jpg|.png
     # output_dir: null        # 缺省为小说根目录下 exports/
 ```
 
@@ -241,10 +253,12 @@ python -m src.cli.main skill-run my-novel translate --args '{"chapter": 1, "targ
 python tests/test_skills.py     # 输出 skills-ok
 ```
 
-`tests/test_export_translate.py` 覆盖导出/翻译两个扩展 Skill：TXT 排除未定稿并剥离
+`tests/test_export_translate.py` 覆盖导出/翻译两个扩展 Skill（6 场景 47 断言）：TXT 排除未定稿并剥离
 标题 / EPUB `mimetype` 为首个 `ZIP_STORED` 条目且 spine 完整 / `include_unapproved`
 纳入全部章节 / 翻译走 `chat_as` 并按语言分目录落盘（用 FakeRegistry，零 API 成本）/
-**记忆总线订阅**（auto 开关控制订阅、非末章仅翻译、末章触发全书导出、回调异常隔离）。
+**记忆总线订阅**（auto 开关控制订阅、非末章仅翻译、末章触发全书导出、回调异常隔离）/
+**EPUB 增强（P4-C）**：封面打包与 meta cover、spine 首项 cover.xhtml、多卷嵌套 navPoint
+与卷名回退、单卷平铺、dc:creator 按 frontmatter 出现/省略、dc:date 存在。
 
 ```bash
 python tests/test_export_translate.py   # 输出 export-translate-tests-ok

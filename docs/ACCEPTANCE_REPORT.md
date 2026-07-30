@@ -100,3 +100,23 @@ full-30b 三项验收指标全部达标（100% / 100% / 0.00 处每万字），v
 叠加阶段二/三真实环境验证：Ollama 本地接入、Milvus prod 档（含 Strong 一致性缺陷修复）、
 卷级并行（2.27x）、断点续跑、人审打回、跨卷审查、export/translate 均闭环，
 v1.0 全部交付项验收完成；遗留项见 §5，均为待外部条件的非阻塞项。
+
+---
+
+## 7. v2.0 P4 四特性交付验收
+
+四阶段均独立提交，零新增第三方依赖；每阶段新测试全绿 + 全量回归（最终 13 项）通过。
+
+| 阶段 | 特性 | 提交 | 新增测试 | 关键验证点 |
+|------|------|------|----------|------------|
+| P4-A | 对话协商协作模式 | 5a08d5b | test_negotiation.py（23 断言） | partial_rewrite 时 Writer 逐条回应→Editor 仲裁→定向修订；全 waive 直接送人审；异常回退旧 digest；重试上限改读 `generation.max_partial_retries/max_full_retries` 配置（修复硬编码偏差）；开关 `negotiation_enabled` 默认关 |
+| P4-B | 多书管理与书架 | 92198c8 | test_bookshelf.py（22 断言） | SessionHub 多会话并存（线程锁）；`GET/POST /api/books` 列举/新建；全部 `/api/*` 支持 `novel` 参数路由，缺省兼容旧行为；前端书架面板 + 顶栏切书；浏览器冒烟通过（Browser 子代理截图验证） |
+| P4-C | EPUB 导出增强 | d894657 | test_export_translate 扩展至 6 场景 47 断言 | 封面自动探测/打包（meta cover + cover.xhtml spine 首项）；多卷两级 ncx 嵌套 navPoint（单卷平铺）；dc:creator 按 frontmatter 出现/省略 + dc:date；仍仅标准库 zipfile |
+| P4-D | 风格一致性引擎 | 23ffcb7 | test_style.py（16 断言） | settings/style.md 文风指纹（MD 唯一事实源、人工可编辑）；大纲批准后幂等生成；Writer/Editor 提示词注入；文风偏离以 prose 维度 issue（『文风：』前缀）传导进修订指令；挂接点异常隔离不阻塞主流程 |
+
+全量回归清单（13 项全 PASS）：test_units / e2e_mock / test_parallel_runner / test_scheduler /
+test_state_board / test_web_review_ux / test_web_crossvol / test_revision / test_export_translate /
+test_skills / test_negotiation / test_bookshelf / test_style。
+
+取舍备忘：协商模式默认关闭（每次 partial_rewrite 多 2 次 LLM 调用）；Editor 评分阈值（8/6）
+本期不配置化；风格指纹为「一次生成 + 人工编辑」静态模式；多书路由用 query 参数保证兼容。
