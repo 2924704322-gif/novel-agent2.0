@@ -32,12 +32,14 @@ items:
   id: f006
   planted_ch: 1
   resolve_ch: 4
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 林雨逃脱时表现出的坚定眼神和夜枭安排的撤退路线，暗示夜枭在AAB内部有更深渗透。
   id: f007
   planted_ch: 2
   resolve_ch: 4
-  status: open
+  resolved_ch: 3
+  status: resolved
 ---
 
 # 伏笔表
