@@ -1,0 +1,37 @@
+---
+items:
+- desc: 林晓的寿命仅剩一年，暗示后续可能通过某种方式延长寿命或接受命运。
+  id: f001
+  planted_ch: 3
+  resolve_ch: 9
+  status: open
+- desc: 老鬼多次提及“大人物”幕后主使，但未露面。
+  id: f002
+  planted_ch: 2
+  resolve_ch: 9
+  status: open
+- desc: 第九处叛逃研究员留下的实验记录，暗示异能消除手术有严重副作用。
+  id: f003
+  planted_ch: 6
+  resolve_ch: 9
+  status: open
+- desc: 苏晴失忆后笔记本上出现“第九处”字样，暗示她可能曾与第九处有过接触。
+  id: f004
+  planted_ch: 4
+  resolve_ch: 6
+  status: open
+- desc: 陈墨最后一章画的城市涂鸦中隐藏着神秘符号，可能是下一部伏笔。
+  id: f005
+  planted_ch: 9
+  resolve_ch: 9
+  status: open
+- desc: 李正对三位主角的态度各异，暗示他对不同异能者的管理策略。
+  id: f006
+  planted_ch: 3
+  resolve_ch: 9
+  status: open
+---
+
+# 伏笔表
+
+结构化条目见 frontmatter items。
