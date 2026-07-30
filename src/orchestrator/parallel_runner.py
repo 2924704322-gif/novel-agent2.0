@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from src.agents.writer import human_revision_notes
 from src.memory.memory_manager import ChapterContext
 from src.orchestrator.finalize import finalize_chapter
 from src.orchestrator.scheduler import (
@@ -216,7 +217,8 @@ def _review_until_approved(pipe, state: dict, rec: dict,
             return
         first_review_passed = False
         feedback = decision.get("feedback", "")
-        logger.info("第 %d 章被人工打回：%s", rec["chapter"], feedback)
+        mode = decision.get("revision_mode", "targeted")
+        logger.info("第 %d 章被人工打回（%s）：%s", rec["chapter"], mode, feedback)
         plan = {"chapter": rec["chapter"], "volume": rec["volume"], "title": rec["title"]}
         # 重稿前刷新状态板：波次内前面章节定稿新增的硬事实要让重稿看到
         ctx = ChapterContext(**rec["ctx"])
@@ -230,7 +232,7 @@ def _review_until_approved(pipe, state: dict, rec: dict,
         ctx.state_board = fresh.state_board
         rec = draft_chapter(
             pipe, plan, ctx,
-            revision_notes=f"【人工审阅打回意见，必须逐条落实】\n{feedback}",
+            revision_notes=human_revision_notes(feedback, mode),
             previous_text=rec["draft_text"],
             start_attempt=rec.get("attempt", 1),
         )

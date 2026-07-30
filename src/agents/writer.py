@@ -15,6 +15,28 @@ logger = get_logger(__name__)
 ROLE = "writer"
 DEFAULT_TARGET_WORDS = 5000
 
+# 人工打回意见固定前缀（供编排层复用；下游断言依赖此文本）
+HUMAN_REVISION_HEADER = "【人工审阅打回意见，必须逐条落实】"
+
+
+def human_revision_notes(feedback: str, mode: str = "targeted") -> str:
+    """把人工自然语言意见组装成 Writer 重写指令（P3）。
+
+    mode="targeted"（定向修订，默认）：严格保留未提及内容，只改意见涉及之处；
+    mode="rewrite"（整体重写）：允许对全章大幅调整以落实意见。
+    """
+    if mode == "rewrite":
+        directive = (
+            "\n\n【修订模式：整体重写】可对全章结构与措辞大幅调整以落实上述意见，"
+            "但须保持本章大纲核心事件、结尾钩子与既有设定不变。"
+        )
+    else:  # targeted
+        directive = (
+            "\n\n【修订模式：定向修订】只修改上述意见明确涉及之处；"
+            "未被提及的段落必须逐字保留，不得改写、删减或调整其措辞与情节。"
+        )
+    return f"{HUMAN_REVISION_HEADER}\n{feedback}{directive}"
+
 
 def _fmt_list(items: list[str], empty: str = "（无）") -> str:
     return "\n\n".join(items) if items else empty
@@ -67,7 +89,7 @@ class Writer:
             )
             if previous_text:
                 revision_section += (
-                    "\n## 上一稿正文（在此基础上修改，保留未被指出问题的部分）\n"
+                    "\n## 上一稿正文（在此基础上按上述修订指令修改）\n"
                     f"{previous_text}\n"
                 )
         prompt = render_prompt(

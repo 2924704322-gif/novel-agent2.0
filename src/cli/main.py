@@ -117,7 +117,11 @@ def _handle_chapter_review(payload: dict) -> dict:
         if choice == "approve":
             return {"action": "approve"}
         feedback = Prompt.ask("请输入打回修改意见", console=console)
-        return {"action": "reject", "feedback": feedback}
+        mode = Prompt.ask(
+            "修订模式 targeted=定向修订（仅改指定处）/ rewrite=整体重写",
+            choices=["targeted", "rewrite"], default="targeted", console=console,
+        )
+        return {"action": "reject", "feedback": feedback, "revision_mode": mode}
 
 
 def _run_until_done(graph, initial_input, config: dict) -> None:

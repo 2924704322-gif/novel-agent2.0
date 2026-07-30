@@ -84,6 +84,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .trend { max-width:820px; margin-bottom:20px; padding:14px 18px;
            background:var(--panel); border:1px solid var(--border); border-radius:8px; }
   .trend h3 { margin:0 0 8px; font-size:14px; }
+  .revision-mode { margin:10px 0 6px; font-size:13px; color:var(--muted); }
+  .revision-mode label { margin-right:14px; color:var(--fg); cursor:pointer; }
+  .quick-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .qchip { font-size:12px; padding:3px 10px; border-radius:12px; cursor:pointer;
+           background:#20242e; border:1px solid var(--border); color:var(--muted); }
+  .qchip:hover { border-color:var(--accent); color:var(--accent); }
 </style>
 </head>
 <body>
@@ -176,11 +182,21 @@ function renderPending(p) {
     if (p.previous_draft) body += `<p><button class="btn-diff" onclick="openDiff()">↔ 对比上一稿（第${p.previous_attempt}稿 → 第${p.attempt||1}稿）</button></p>`;
     if (p.draft_text) openDraft(p.draft_text, p.chapter, p.attempt);
   }
+  const isChapter = p.type === "chapter_review";
+  const quicks = ["把这一段节奏放慢，增加张力", "删减心理独白，用动作与对话推进",
+    "强化结尾钩子", "对话更口语化、更贴合人物", "补充环境与感官细节", "精简冗长描写，叙事更紧凑"];
+  const revisionUI = isChapter ?
+    `<div class="revision-mode">修订模式：` +
+      `<label><input type="radio" name="rmode" value="targeted" checked> 定向修订（仅改指定处）</label>` +
+      `<label><input type="radio" name="rmode" value="rewrite"> 整体重写</label></div>` +
+      `<div class="quick-chips">` +
+      quicks.map(q => `<span class="qchip" onclick="addQuick('${q}')">${q}</span>`).join("") +
+      `</div>` : "";
   el.innerHTML = `<div class="pending-bar"><h3>${title}</h3>${body}
     <button class="btn-approve" onclick="decide('approve')">✓ 通过</button>
     <button class="btn-reject" onclick="toggleFeedback()">✗ 打回</button>
-    <textarea id="fb" placeholder="请输入打回修改意见..."></textarea>
-    <div id="fb-actions" style="display:none;margin-top:8px">
+    <textarea id="fb" placeholder="请输入打回修改意见，或点击下方常用指令..."></textarea>
+    <div id="fb-actions" style="display:none;margin-top:8px">${revisionUI}
       <button class="btn-reject" onclick="decide('reject')">提交打回意见</button>
     </div></div>`;
 }
@@ -278,11 +294,19 @@ function toggleFeedback() {
   fb.focus();
 }
 
+function addQuick(t) {
+  const fb = document.getElementById("fb");
+  fb.value = fb.value.trim() ? fb.value.replace(/\s*$/, "") + "\n" + t : t;
+  fb.focus();
+}
+
 async function decide(action) {
   const feedback = action==="reject" ? document.getElementById("fb").value : "";
   if (action==="reject" && !feedback.trim()) { alert("请填写打回意见"); return; }
+  const rm = document.querySelector('input[name="rmode"]:checked');
+  const revision_mode = rm ? rm.value : "targeted";
   await api("/decision", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({action, feedback})});
+    body: JSON.stringify({action, feedback, revision_mode})});
   pendingKey = null;   // 允许下一个待审项（含同键的新大纲稿）重绘
   document.getElementById("pending").innerHTML = "<p style='color:#8a92a3'>已提交，生成中...</p>";
 }

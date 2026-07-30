@@ -27,6 +27,27 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+# ---------- 请求体模型（须在模块级定义：from __future__ import annotations 下，
+# FastAPI 无法解析函数内局部 BaseModel 的注解，会误判为 query 参数）----------
+
+class Decision(BaseModel):
+    action: str          # approve / reject
+    feedback: str = ""
+    revision_mode: str = "targeted"   # P3: targeted 定向修订 / rewrite 整体重写
+
+
+class StartBody(BaseModel):
+    brief: str
+    chapters: int = 10
+    parallel: bool = False
+    workers: int = 0
+
+
+class ResumeBody(BaseModel):
+    parallel: bool = False
+    workers: int = 0
+
+
 # ---------- 生成会话：在后台线程驱动 LangGraph，interrupt 时挂起 ----------
 
 class ReviewSession:
@@ -361,26 +382,17 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
             items.append(entry)
         return JSONResponse({"queue": items})
 
-    class Decision(BaseModel):
-        action: str          # approve / reject
-        feedback: str = ""
-
     @app.post("/api/decision")
     def decision(body: Decision) -> JSONResponse:
         payload = {"action": body.action}
         if body.action == "reject":
             payload["feedback"] = body.feedback
+            payload["revision_mode"] = body.revision_mode
         try:
             session.submit_decision(payload)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
-
-    class StartBody(BaseModel):
-        brief: str
-        chapters: int = 10
-        parallel: bool = False
-        workers: int = 0
 
     @app.post("/api/start")
     def start(body: StartBody) -> JSONResponse:
@@ -389,10 +401,6 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
-
-    class ResumeBody(BaseModel):
-        parallel: bool = False
-        workers: int = 0
 
     @app.post("/api/resume")
     def resume(body: ResumeBody = ResumeBody()) -> JSONResponse:

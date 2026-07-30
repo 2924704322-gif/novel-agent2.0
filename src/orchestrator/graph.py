@@ -19,7 +19,7 @@ from langgraph.types import interrupt
 from src.agents.architect import Architect
 from src.agents.editor import Editor, verdict_of
 from src.agents.summarizer import Summarizer
-from src.agents.writer import Writer
+from src.agents.writer import Writer, human_revision_notes
 from src.llm.registry import ModelRegistry
 from src.memory.md_store import MdStore
 from src.memory.memory_manager import ChapterContext, MemoryManager
@@ -217,10 +217,11 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
                 "first_review_passed": True if first_time else state["first_review_passed"],
             }
         feedback = decision.get("feedback", "")
-        logger.info("第 %d 章被人工打回：%s", state["current_chapter"], feedback)
+        mode = decision.get("revision_mode", "targeted")
+        logger.info("第 %d 章被人工打回（%s）：%s", state["current_chapter"], mode, feedback)
         return {
             "first_review_passed": False if first_time else state["first_review_passed"],
-            "revision_notes": f"【人工审阅打回意见，必须逐条落实】\n{feedback}",
+            "revision_notes": human_revision_notes(feedback, mode),
             # 人工打回重置自动重试计数，给 Writer 完整的修改窗口
             "partial_retries": 0,
             "full_retries": 0,
