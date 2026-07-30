@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novel Agent · 前端交互原型</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ============ 侧边导航 ============ -->
+  <aside class="sidebar">
+    <div class="brand">📖 Novel Agent<small>前端交互原型 · Vue 3</small></div>
+    <div v-for="n in nav" :key="n.key" class="nav-item" :class="{active: view===n.key}" @click="go(n.key)">
+      <span class="ico">{{ n.ico }}</span>{{ n.label }}
+    </div>
+    <div class="nav-sep"></div>
+    <div class="nav-foot">演示原型 · 数据均为模拟<br>正式版将迁移为 Nuxt 3 + TS</div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <div class="topbar">
+      <h2>{{ pageTitle }}</h2>
+      <span class="spacer"></span>
+      <span v-if="activeBook && activeBook.active" class="badge-run">● 生成中</span>
+      <select class="book-select" v-model="currentBook">
+        <option v-for="b in books" :key="b.novel_id" :value="b.novel_id">{{ b.title }}（{{ b.novel_id }}）</option>
+      </select>
+    </div>
+
+    <div class="content">
+
+      <!-- ---------- 1. 书架 ---------- -->
+      <div v-if="view==='shelf'">
+        <div class="proto-hint">💡 点击任意书卡片 → 进入该书的审稿工作台；下方可新建书</div>
+        <h3 class="sec">📚 我的书架（{{ books.length }} 本）</h3>
+        <div class="grid g-auto">
+          <div v-for="b in books" :key="b.novel_id" class="card book-card" @click="openBook(b.novel_id)">
+            <div class="book-cover">{{ b.icon }}</div>
+            <div class="book-title">{{ b.title }}</div>
+            <div class="small muted">{{ b.novel_id }} · {{ b.approved }}/{{ b.chapters }} 章已审</div>
+            <div class="progress"><i :style="{width: (b.chapters? b.approved/b.chapters*100:0)+'%'}"></i></div>
+            <span v-if="b.active" class="badge-run" style="margin-top:8px;display:inline-block">● 生成中</span>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:10px">
+            <div class="small muted">➕ 新建一本书</div>
+            <input class="field" style="margin:0" v-model="newBookName" placeholder="书代号（字母/数字/-/_）">
+            <button class="btn btn-primary" @click="createBook">创建</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- 2. 创作向导 ---------- -->
+      <div v-if="view==='create'">
+        <div class="proto-hint">💡 填写需求 → 点"发起生成"，随后系统会生成大纲并进入审稿流程</div>
+        <div class="card" style="max-width:620px">
+          <h3 class="sec">✨ 创作新书</h3>
+          <div class="field">
+            <label>创作需求 brief（题材 / 基调 / 主角设定）</label>
+            <textarea v-model="form.brief" rows="4" placeholder="例：东方玄幻，冷峻剑修主角，背负灭门之仇，热血复仇爽文"></textarea>
+          </div>
+          <div class="grid g-2" style="gap:16px">
+            <div class="field">
+              <label>总章节数：{{ form.chapters }} 章</label>
+              <input type="range" min="3" max="100" v-model.number="form.chapters">
+            </div>
+            <div class="field">
+              <label>并行线程上限（0=自适应）</label>
+              <input type="number" v-model.number="form.workers" min="0">
+            </div>
+          </div>
+          <div class="field switch">
+            <input type="checkbox" id="par" v-model="form.parallel">
+            <label for="par" style="margin:0">卷级并行模式（多卷长篇提速 2x+）</label>
+          </div>
+          <button class="btn btn-primary" @click="startCreate">🚀 发起生成</button>
+        </div>
+      </div>
+
+      <!-- ---------- 3. 审稿工作台 ---------- -->
+      <div v-if="view==='review'">
+        <div class="proto-hint">💡 核心页面：左=待审队列，中=章节正文，右=Editor 评分与"通过/打回"操作</div>
+        <div class="workbench">
+          <!-- 队列 -->
+          <div class="card">
+            <h3 class="sec small">🕒 待审队列</h3>
+            <div v-for="q in queue" :key="q.chapter" class="queue-item" :class="{active: selectedCh===q.chapter}" @click="selectQueue(q.chapter)">
+              <span class="dot yellow"></span>
+              <div>
+                <div>第 {{ q.chapter }} 章 · {{ q.title }}</div>
+                <div class="small muted">第 {{ q.attempt }} 稿 · 预评 {{ q.overall }}</div>
+              </div>
+            </div>
+          </div>
+          <!-- 正文 -->
+          <div class="card">
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <span class="tag model">🧩 deepseek-chat</span>
+              <span class="tag">第 2 稿</span>
+              <span class="tag fb">↔ 对比上一稿</span>
+            </div>
+            <div class="chapter-body" v-html="body"></div>
+          </div>
+          <!-- 评分与操作 -->
+          <div class="card">
+            <h3 class="sec small">Editor 评分</h3>
+            <div class="overall" :style="{color: overall>=8?'var(--green)':'var(--yellow)'}">{{ overall }}</div>
+            <div class="score-row"><span>一致性</span><div class="score-bar"><i :style="{width:review.consistency*10+'%'}"></i></div><span>{{ review.consistency }}</span></div>
+            <div class="score-row"><span>大纲契合</span><div class="score-bar"><i :style="{width:review.plot*10+'%'}"></i></div><span>{{ review.plot }}</span></div>
+            <div class="score-row"><span>衔接</span><div class="score-bar"><i :style="{width:review.continuity*10+'%'}"></i></div><span>{{ review.continuity }}</span></div>
+            <div class="score-row"><span>文笔</span><div class="score-bar"><i :style="{width:review.prose*10+'%'}"></i></div><span>{{ review.prose }}</span></div>
+            <p class="small muted" style="margin:10px 0"><i>{{ review.comment }}</i></p>
+
+            <button class="btn btn-green" style="width:100%;margin-bottom:8px" @click="approve">✓ 通过</button>
+            <button class="btn btn-red" style="width:100%" @click="showFb=!showFb">✗ 打回</button>
+
+            <div v-if="showFb" style="margin-top:12px">
+              <div class="rmode">
+                <label><input type="radio" value="targeted" v-model="rmode"> 定向修订</label>
+                <label><input type="radio" value="rewrite" v-model="rmode"> 整体重写</label>
+              </div>
+              <div class="chips">
+                <span v-for="q in quicks" :key="q" class="chip" @click="addQuick(q)">{{ q }}</span>
+              </div>
+              <textarea class="fb" v-model="feedback" placeholder="填写打回意见，或点上方常用指令..."></textarea>
+              <button class="btn btn-red btn-sm" style="width:100%;margin-top:8px" @click="reject">提交打回意见</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- 4. 阅读 ---------- -->
+      <div v-if="view==='read'">
+        <div class="proto-hint">💡 左侧章节目录（绿=已定稿，黄=草稿），右侧正文 + 审查报告</div>
+        <div class="reader">
+          <div class="card">
+            <h3 class="sec small">章节目录</h3>
+            <div v-for="c in chapters" :key="c.chapter" class="queue-item" :class="{active: readingCh===c.chapter}" @click="readingCh=c.chapter">
+              <span class="dot" :class="c.status==='approved'?'green':'yellow'"></span>
+              <div style="flex:1">
+                <div>第 {{ c.chapter }} 章 · {{ c.title }}</div>
+                <div class="small muted">卷 {{ c.volume }} · {{ c.score }} 分
+                  <span v-if="c.used_fallback" class="tag fb">降级</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="chapter-body" v-html="readingBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- 5. 数据看板 ---------- -->
+      <div v-if="view==='dashboard'">
+        <div class="proto-hint">💡 核心指标卡 + 评分趋势图 + 跨卷一致性报告</div>
+        <div class="grid g-4" style="margin-bottom:16px">
+          <div class="card metric"><div class="num">{{ metrics.approved }}/{{ metrics.generated }}</div><div class="lbl">已审 / 已生成</div></div>
+          <div class="card metric"><div class="num" :class="metrics.firstPass>=70?'ok':'warn'">{{ metrics.firstPass }}%</div><div class="lbl">一次通过率（目标≥70%）</div></div>
+          <div class="card metric"><div class="num ok">{{ metrics.avgScore }}</div><div class="lbl">Editor 平均分</div></div>
+          <div class="card metric"><div class="num" :class="metrics.foreshadow>=90?'ok':'warn'">{{ metrics.foreshadow }}%</div><div class="lbl">伏笔回收率（≥90%）</div></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card">
+            <h3 class="sec small">📈 评分趋势（各章总分）</h3>
+            <div class="trend">
+              <div v-for="(s,i) in trend" :key="i" class="bar" :style="{height: s/10*100+'%'}"><span>{{ i+1 }}</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="sec small">🔗 跨卷一致性报告</h3>
+            <div v-for="r in crossvol" :key="r.wave" class="card" style="margin-bottom:10px;background:var(--bg-soft)">
+              <div style="display:flex;justify-content:space-between">
+                <b>波次 {{ r.wave }} · 卷 {{ r.volumes.join('、') }}</b>
+                <span :class="r.consistent?'tag':'tag fb'">{{ r.consistent?'✓ 一致':'⚠ '+r.issue_count+' 处冲突' }}</span>
+              </div>
+              <p class="small muted" style="margin-top:6px">{{ r.summary }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- 6. 资料库 ---------- -->
+      <div v-if="view==='library'">
+        <div class="proto-hint">💡 大纲 / 角色卡（含立绘）/ 伏笔追踪表</div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="btn btn-sm" :class="libTab==='outline'?'btn-primary':'btn-ghost'" @click="libTab='outline'">大纲</button>
+          <button class="btn btn-sm" :class="libTab==='characters'?'btn-primary':'btn-ghost'" @click="libTab='characters'">角色档案</button>
+          <button class="btn btn-sm" :class="libTab==='foreshadow'?'btn-primary':'btn-ghost'" @click="libTab='foreshadow'">伏笔追踪</button>
+        </div>
+
+        <div v-if="libTab==='outline'">
+          <div v-for="v in outline" :key="v.volume" class="card" style="margin-bottom:16px">
+            <h3 class="sec">📘 第 {{ v.volume }} 卷 · {{ v.title }}</h3>
+            <p class="small muted" style="margin:-10px 0 16px">{{ v.arc }}</p>
+            <div v-for="c in v.chapters" :key="c.n" class="outline-row">
+              <span class="outline-no">{{ c.n }}</span>
+              <div><b>{{ c.title }}</b><div class="small muted">{{ c.brief }}</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="libTab==='characters'" class="grid g-auto">
+          <div v-for="c in characters" :key="c.name" class="card">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="font-size:44px">{{ c.portrait }}</div>
+              <div><b>{{ c.name }}</b><div class="tag">{{ c.role }}</div></div>
+            </div>
+            <p class="small muted" style="margin-top:10px">{{ c.desc }}</p>
+            <button class="btn btn-ghost btn-sm" style="margin-top:8px" @click="runTool('已为「'+c.name+'」生成立绘（演示）')">🖼️ 生成立绘</button>
+          </div>
+        </div>
+
+        <div v-if="libTab==='foreshadow'" class="card">
+          <table class="data">
+            <thead><tr><th>编号</th><th>伏笔内容</th><th>埋设章</th><th>到期章</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr v-for="f in foreshadow" :key="f.id">
+                <td>{{ f.id }}</td><td>{{ f.desc }}</td><td>第 {{ f.plant }} 章</td><td>第 {{ f.due }} 章</td>
+                <td><span :class="f.status==='resolved'?'tag':'tag fb'">{{ f.status==='resolved'?'✓ 已回收':'待回收' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ---------- 7. 工具 ---------- -->
+      <div v-if="view==='tools'">
+        <div class="proto-hint">💡 导出成书 / 翻译 / 系统运维（探活、配置、重建索引）</div>
+        <div class="grid g-auto">
+          <div class="card tool-card">
+            <h3 class="sec small">📦 完本导出</h3>
+            <p class="desc">合并已定稿章节为 TXT / EPUB（EPUB 支持封面与多卷目录）</p>
+            <select class="book-select" v-model="exportFmt"><option value="txt">TXT 文本</option><option value="epub">EPUB 电子书</option></select>
+            <button class="btn btn-primary btn-sm" @click="runTool('已导出 '+exportFmt.toUpperCase()+'（演示）')">导出</button>
+          </div>
+          <div class="card tool-card">
+            <h3 class="sec small">🌍 章节翻译</h3>
+            <p class="desc">逐章翻译为目标语言（消耗 LLM 额度）</p>
+            <select class="book-select" v-model="transLang"><option>English</option><option>Japanese</option><option>French</option></select>
+            <button class="btn btn-primary btn-sm" @click="runTool('已翻译为 '+transLang+'（演示）')">翻译全书</button>
+          </div>
+          <div class="card tool-card">
+            <h3 class="sec small">🔌 模型探活</h3>
+            <p class="desc">验证各 AI 角色接入点连通性</p>
+            <button class="btn btn-ghost btn-sm" @click="runTool('探活通过：architect / writer / editor ✓')">运行探活</button>
+          </div>
+          <div class="card tool-card">
+            <h3 class="sec small">🔄 重建索引</h3>
+            <p class="desc">切换 embedding 模型后由 MD 全量重建向量库</p>
+            <button class="btn btn-ghost btn-sm" @click="runTool('索引重建完成：1280 个向量块（演示）')">重建</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 全局提示 -->
+  <transition><div v-if="toast" class="toast">{{ toast }}</div></transition>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

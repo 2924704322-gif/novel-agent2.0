@@ -1,40 +1,69 @@
 @echo off
-chcp 65001 >nul
-title å°è¯´å®¡é˜…ç³»ç»Ÿ - ç½‘é¡µç«¯
+chcp 936 >nul
+title Ð¡ËµÉóÔÄÏµÍ³ - ÍøÒ³¶Ë
 cd /d "%~dp0"
 
-rem é¡¹ç›®ä¾èµ–å®‰è£…åœ¨ conda çŽ¯å¢ƒ langchain1.2 ä¸­ï¼Œç›´æŽ¥ç”¨è¯¥çŽ¯å¢ƒçš„ Python
+rem ÏîÄ¿ÒÀÀµ°²×°ÔÚ conda »·¾³ langchain1.2 ÖÐ£¬Ö±½ÓÓÃ¸Ã»·¾³µÄ Python
 set PYTHON=C:\Users\user\.conda\envs\langchain1.2\python.exe
 if not exist "%PYTHON%" (
-    echo [é”™è¯¯] æ‰¾ä¸åˆ° Python çŽ¯å¢ƒï¼š%PYTHON%
-    echo è¯·ç¡®è®¤ conda çŽ¯å¢ƒ langchain1.2 æ˜¯å¦è¿˜åœ¨ã€‚
+    echo [´íÎó] ÕÒ²»µ½ Python »·¾³£º%PYTHON%
+    echo ÇëÈ·ÈÏ conda »·¾³ langchain1.2 ÊÇ·ñ»¹ÔÚ¡£
+    pause
+    exit /b 1
+)
+
+rem ÐÂ°æÇ°¶ËÊÇ Nuxt ¹¤³Ì£¬ÐèÒª Node.js£¨npm£©
+where npm >nul 2>nul
+if errorlevel 1 (
+    echo [´íÎó] ÕÒ²»µ½ npm£¬ÇëÏÈ°²×° Node.js£¨https://nodejs.org£©¡£
     pause
     exit /b 1
 )
 
 echo ==========================================
-echo        ðŸ“– å°è¯´å®¡é˜…ç³»ç»Ÿ ä¸€é”®å¯åŠ¨
+echo        Ð¡ËµÉóÔÄÏµÍ³ Ò»¼üÆô¶¯
 echo ==========================================
 echo.
 
-rem è¯¢é—®è¦æ‰“å¼€å“ªæœ¬ä¹¦ï¼Œç›´æŽ¥å›žè½¦åˆ™ç”¨é»˜è®¤ä¹¦ demo-web
-set /p NOVEL=è¯·è¾“å…¥ä¹¦çš„ä»£å·ï¼ˆç›´æŽ¥å›žè½¦é»˜è®¤ demo-webï¼‰: 
+rem Ñ¯ÎÊÒª´ò¿ªÄÄ±¾Êé£¬Ö±½Ó»Ø³µÔòÓÃÄ¬ÈÏÊé demo-web
+set /p NOVEL=ÇëÊäÈëÊéµÄ´úºÅ£¨Ö±½Ó»Ø³µÄ¬ÈÏ demo-web£©: 
 if "%NOVEL%"=="" set NOVEL=demo-web
 
 echo.
-echo æ­£åœ¨å¯åŠ¨ç½‘é¡µæœåŠ¡ï¼Œä¹¦ç›®ï¼š%NOVEL%
-echo å¯åŠ¨æˆåŠŸåŽæµè§ˆå™¨ä¼šè‡ªåŠ¨æ‰“å¼€ http://127.0.0.1:8000
-echo æƒ³å…³é—­æœåŠ¡æ—¶ï¼Œç›´æŽ¥å…³æŽ‰æœ¬çª—å£ï¼Œæˆ–æŒ‰ Ctrl+C
+echo ÕýÔÚÆô¶¯£¬ÊéÄ¿£º%NOVEL%
+echo   ºó¶Ë FastAPI : http://127.0.0.1:8000 £¨µ¥¶ÀµÄ×îÐ¡»¯´°¿Ú£©
+echo   Ç°¶Ë Nuxt    : http://localhost:3000 £¨±¾´°¿Ú£¬ä¯ÀÀÆ÷ÉÔºó×Ô¶¯´ò¿ª£©
+echo Ïë¹Ø±Õ·þÎñÊ±£º¹Øµô±¾´°¿ÚºÍ¡¸Ð¡Ëµºó¶Ë·þÎñ¡¹´°¿Ú¼´¿É¡£
 echo.
 
-rem è‹¥ç«¯å£ 8000 è¢«ä¸Šæ¬¡æ®‹ç•™çš„æ—§æœåŠ¡å ç”¨ï¼Œå…ˆè‡ªåŠ¨æ¸…ç†ï¼Œé¿å… 10048 ç«¯å£å†²çªæŠ¥é”™
-powershell -NoProfile -Command "$c = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue; if ($c) { $c | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 1; Write-Host 'æ£€æµ‹åˆ°æ—§æœåŠ¡å ç”¨ç«¯å£ 8000ï¼Œå·²è‡ªåŠ¨å…³é—­ã€‚' }"
+rem Èô¶Ë¿Ú 8000/3000 ±»ÉÏ´Î²ÐÁôµÄ¾É·þÎñÕ¼ÓÃ£¬ÏÈ×Ô¶¯ÇåÀí£¬±ÜÃâ¶Ë¿Ú³åÍ»±¨´í
+powershell -NoProfile -Command "$c = Get-NetTCPConnection -LocalPort 8000,3000 -State Listen -ErrorAction SilentlyContinue; if ($c) { $c | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 1; Write-Host '¼ì²âµ½¾É·þÎñÕ¼ÓÃ¶Ë¿Ú 8000/3000£¬ÒÑ×Ô¶¯¹Ø±Õ¡£' }"
 
-rem å»¶è¿Ÿ 3 ç§’åŽè‡ªåŠ¨æ‰“å¼€æµè§ˆå™¨ï¼ˆç­‰æœåŠ¡å…ˆå¯åŠ¨èµ·æ¥ï¼‰
-start "" /min cmd /c "timeout /t 3 >nul & start http://127.0.0.1:8000"
+rem Ê×´ÎÔËÐÐÊ±×Ô¶¯°²×°Ç°¶ËÒÀÀµ£¨×ß¹úÄÚ¾µÏñ£¬¼¸·ÖÖÓ£¬Ö»ÐèÒ»´Î£©
+if not exist "frontend\node_modules" (
+    echo Ê×´ÎÔËÐÐ£ºÕýÔÚ°²×°Ç°¶ËÒÀÀµ£¨Ô¼ 1-3 ·ÖÖÓ£¬½öÐèÒ»´Î£©...
+    pushd frontend
+    call npm install --registry=https://registry.npmmirror.com
+    popd
+    if errorlevel 1 (
+        echo [´íÎó] Ç°¶ËÒÀÀµ°²×°Ê§°Ü£¬Çë¼ì²éÍøÂçºóÖØÊÔ¡£
+        pause
+        exit /b 1
+    )
+)
 
-"%PYTHON%" -m src.web.server --novel-id %NOVEL% --port 8000
+rem ºó¶Ë·Åµ½µ¥¶ÀµÄ×îÐ¡»¯´°¿ÚÀïÅÜ
+start "Ð¡Ëµºó¶Ë·þÎñ" /min cmd /c ""%PYTHON%" -m src.web.server --novel-id %NOVEL% --port 8000"
+
+rem ÑÓ³Ù 8 Ãëºó×Ô¶¯´ò¿ªä¯ÀÀÆ÷£¨µÈÇ°¶Ë±àÒëÆô¶¯Íê³É£©
+start "" /min cmd /c "timeout /t 8 >nul & start http://localhost:3000"
+
+rem Ç°¶ËÔÚ±¾´°¿ÚÇ°Ì¨ÅÜ£¬¹Øµô±¾´°¿Ú¼´Í£Ö¹Ç°¶Ë
+set NUXT_TELEMETRY_DISABLED=1
+cd frontend
+call npm run dev
 
 echo.
-echo æœåŠ¡å·²åœæ­¢ã€‚å¦‚æžœä¸Šæ–¹å‡ºçŽ°çº¢è‰²æŠ¥é”™ï¼Œè¯·æŠŠæŠ¥é”™å†…å®¹æˆªå›¾/å¤åˆ¶æ±‚åŠ©ã€‚
+echo Ç°¶ËÒÑÍ£Ö¹¡£ºó¶ËÈçÈÔÔÚÅÜ£¬Çë¹Ø±Õ¡¸Ð¡Ëµºó¶Ë·þÎñ¡¹´°¿Ú¡£
+echo Èç¹ûÉÏ·½³öÏÖºìÉ«±¨´í£¬Çë°Ñ±¨´íÄÚÈÝ½ØÍ¼/¸´ÖÆÇóÖú¡£
 pause
