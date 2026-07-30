@@ -80,6 +80,30 @@ reg = SkillRegistry(context).build_enabled({
 result = reg.dispatch("translate", chapter=1)   # 未启用/未注册 → KeyError
 ```
 
+### 2.5 运行时装配与 CLI
+
+实际运行时无需手动构造：`src/orchestrator/bootstrap.build_pipeline()` 会创建
+`MemoryBus`，读取 `configs/<env>.yaml` 的 `skills` 段调用 `build_enabled()`，
+并把 `bus` / `skills` 注入 `Pipeline`。章节定稿（`finalize_chapter`）与大纲确认
+时由编排层 `publish` 事件，已启用且订阅的 Skill 被自动回调。
+
+`configs/<env>.yaml` 示例：
+
+```yaml
+skills:
+  image_gen:
+    enabled: true       # base.yaml 基线为 false；dev.yaml 开启
+    dry_run: true
+    auto_on_update: true   # 订阅 character_updated，角色更新自动补图
+```
+
+CLI 直接查看/执行：
+
+```bash
+python -m src.cli.main skills my-novel                              # 列出注册与启用状态
+python -m src.cli.main skill-run my-novel image_gen --args '{"name": "林尘"}'
+```
+
 ---
 
 ## 3. 记忆总线联动（可选）

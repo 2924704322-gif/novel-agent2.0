@@ -17,10 +17,8 @@ providers:
   #   api_key: none
 
 roles:
-  orchestrator:
-    provider: deepseek
-    model: deepseek-chat
-    temperature: 0.2
+  # orchestrator 角色已移除：v1.0 采用 LangGraph 固定状态图编排（graph.py），
+  # 无 LLM 意图路由需求；如未来引入自由对话入口再恢复此绑定。
   architect:
     provider: deepseek
     model: deepseek-chat
@@ -40,9 +38,18 @@ roles:
 #   chroma_default —— ChromaDB 内置 ONNX 模型（零依赖，英文优；开发调试用）
 #   openai_compat  —— 任意 OpenAI 兼容 embedding API（如硅基流动 BAAI/bge-m3）
 #   local_bge      —— 本地 BGE-M3（需 pip install FlagEmbedding）
+#
+# 默认档：硅基流动 BGE-M3（中文优化，正式生产推荐）。
+# 需在 .env 配置 EMBEDDING_API_KEY=<硅基流动 API Key>。
+# 切换 embedding 模型后须执行 rebuild-index 全量重建向量索引（identity 变化）。
 embedding:
-  type: chroma_default
-  # type: openai_compat
-  # base_url: https://api.siliconflow.cn/v1
-  # api_key: ${EMBEDDING_API_KEY}
+  type: openai_compat
+  base_url: https://api.siliconflow.cn/v1
+  api_key: ${EMBEDDING_API_KEY}
+  model: BAAI/bge-m3
+  # 零依赖开发档（离线/无 key 时回退）：
+  # type: chroma_default
+  # 本地推理档（需 pip install FlagEmbedding，首次下载约 2GB）：
+  # type: local_bge
   # model: BAAI/bge-m3
+

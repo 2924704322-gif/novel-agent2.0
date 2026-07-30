@@ -3,9 +3,12 @@
 用法示例：
   python -m src.cli.main probe
   python -m src.cli.main create my-novel --brief "东方玄幻，废柴逆袭" --chapters 10
+  python -m src.cli.main create my-novel --brief "..." --chapters 30 --parallel
   python -m src.cli.main resume my-novel
   python -m src.cli.main status my-novel
   python -m src.cli.main rebuild-index my-novel
+  python -m src.cli.main skills my-novel
+  python -m src.cli.main skill-run my-novel image_gen --args '{"name": "林尘"}'
 """
 
 from __future__ import annotations
@@ -126,6 +129,52 @@ def _run_until_done(graph, initial_input, config: dict) -> None:
     console.rule("[bold green]全部章节已完成")
 
 
+def _handle_wave_report(wave_no: int, volumes: list[int], review) -> None:
+    """展示波次跨卷一致性审查结果（R2）。"""
+    tone = "green" if review.consistent else "red"
+    verdict = "一致" if review.consistent else "存在冲突"
+    console.rule(
+        f"[bold {tone}]波次 {wave_no} 跨卷一致性审查（卷 {volumes}）：{verdict}"
+    )
+    if review.comment:
+        console.print(f"[italic]{review.comment}[/italic]")
+    for i, issue in enumerate(review.issues, 1):
+        console.print(
+            f"  {i}. [{issue.severity}] 卷{issue.volumes}: {issue.description}"
+            f"\n     建议：{issue.suggestion}"
+        )
+    if not review.consistent:
+        console.print(
+            "[yellow]报告已落盘 reviews/，请依据建议人工修订相关章节后重跑。[/yellow]"
+        )
+
+
+def _run_parallel_flow(novel_id: str, brief: str, chapters: int, words: int,
+                       workers: int) -> None:
+    """卷级并行执行链路（T2.2）：探活 → run_parallel（内含大纲/章节人审回调）。"""
+    from src.orchestrator.bootstrap import build_pipeline
+    from src.orchestrator.parallel_runner import run_parallel
+
+    pipe = build_pipeline(novel_id, target_words=words)
+    console.print("[bold]启动探活 ...[/bold]")
+    pipe.registry.probe_all()
+    console.print("[green]探活通过[/green]，进入卷级并行模式\n")
+    result = run_parallel(
+        pipe,
+        novel_id=novel_id,
+        brief=brief,
+        total_chapters=chapters,
+        outline_cb=_handle_outline_review,
+        review_cb=_handle_chapter_review,
+        max_workers=workers,
+        wave_report_cb=_handle_wave_report,
+    )
+    console.rule(
+        f"[bold green]卷级并行完成：{result['chapters_done']}/{chapters} 章，"
+        f"共 {result['waves']} 个波次"
+    )
+
+
 # ---------- 命令 ----------
 
 @app.command()
@@ -150,8 +199,15 @@ def create(
     brief: str = typer.Option(..., help="创作需求：题材/基调/主角设定等"),
     chapters: int = typer.Option(10, help="总章节数（M1 目标 10 章）"),
     words: int = typer.Option(3000, help="单章目标字数"),
+    parallel: bool = typer.Option(
+        False, "--parallel", help="卷级并行模式：独立卷按波次并行起草（T2.2）"
+    ),
+    workers: int = typer.Option(0, help="并行线程数上限，0=按波次卷数自适应"),
 ):
     """创建小说项目并启动生成流程（大纲 → 逐章生成+人审）。"""
+    if parallel:
+        _run_parallel_flow(novel_id, brief, chapters, words, workers)
+        return
     from src.orchestrator.bootstrap import build_app
 
     pipe, graph = build_app(novel_id, target_words=words)
@@ -171,8 +227,32 @@ def create(
 def resume(
     novel_id: str = typer.Argument(help="小说项目 ID"),
     words: int = typer.Option(3000, help="单章目标字数"),
+    parallel: bool = typer.Option(
+        False, "--parallel", help="以卷级并行模式续跑（以 MD 事实源断点自证，需已有大纲）"
+    ),
+    chapters: int = typer.Option(0, help="并行续跑用总章节数，0=按大纲章节数推断"),
+    workers: int = typer.Option(0, help="并行线程数上限，0=按波次卷数自适应"),
 ):
     """从断点恢复（崩溃/中途退出后继续，含待人审状态）。"""
+    if parallel:
+        from src.config.settings import get_settings as _gs
+        from src.memory.md_store import MdStore
+        from src.orchestrator.parallel_runner import load_outline
+
+        store = MdStore(_gs().novels_dir / novel_id, auto_git=False)
+        outline = load_outline(store)
+        if outline is None:
+            console.print(
+                f"[red]项目 [{novel_id}] 尚无大纲，无法并行续跑；"
+                "请先 create --parallel 走完大纲人审。[/red]"
+            )
+            raise typer.Exit(1)
+        total = chapters or sum(
+            len(v.get("chapters", [])) for v in outline["volumes"]
+        )
+        _run_parallel_flow(novel_id, brief="", chapters=total, words=words,
+                           workers=workers)
+        return
     from src.orchestrator.bootstrap import build_app
 
     pipe, graph = build_app(novel_id, target_words=words)
@@ -302,6 +382,52 @@ def config(env: str = typer.Option("", "--env", help="dev/prod，留空取 APP_E
     table.add_row("generation.default_target_words", str(cfg.generation.default_target_words))
     console.print(table)
     console.print("[green]配置校验通过（Fail-Fast）。[/green]")
+
+
+@app.command()
+def skills(novel_id: str = typer.Argument(help="小说项目 ID")):
+    """列出已注册 Skill 及其启用状态（T3.3 扩展框架）。"""
+    from src.orchestrator.bootstrap import build_pipeline
+    from src.skills.registry import registered_names
+
+    pipe = build_pipeline(novel_id)
+    active = set(pipe.skills.active_names())
+    table = Table(title="Skill 扩展")
+    table.add_column("名称")
+    table.add_column("状态")
+    for name in registered_names():
+        status = "[green]已启用[/green]" if name in active else "[dim]未启用[/dim]"
+        table.add_row(name, status)
+    console.print(table)
+    if not active:
+        console.print(
+            "[dim]在 configs/<env>.yaml 的 skills 段设置 enabled: true 可启用。[/dim]"
+        )
+
+
+@app.command(name="skill-run")
+def skill_run(
+    novel_id: str = typer.Argument(help="小说项目 ID"),
+    name: str = typer.Argument(help="Skill 名称（见 skills 命令）"),
+    args: str = typer.Option("{}", help='Skill 参数，JSON 字符串，如 \'{"name": "林尘"}\''),
+):
+    """手动执行指定 Skill（如 image_gen 为角色生成立绘）。"""
+    import json
+
+    from src.orchestrator.bootstrap import build_pipeline
+
+    try:
+        kwargs = json.loads(args)
+    except json.JSONDecodeError as exc:
+        console.print(f"[red]--args 不是合法 JSON：{exc}[/red]")
+        raise typer.Exit(1)
+    pipe = build_pipeline(novel_id)
+    try:
+        result = pipe.skills.dispatch(name, **kwargs)
+    except KeyError as exc:
+        console.print(f"[red]{exc.args[0]}[/red]")
+        raise typer.Exit(1)
+    console.print_json(data=result)
 
 
 if __name__ == "__main__":

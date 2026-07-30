@@ -10,6 +10,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Optional
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
@@ -17,14 +18,18 @@ from langgraph.types import interrupt
 
 from src.agents.architect import Architect
 from src.agents.editor import Editor, verdict_of
-from src.agents.schemas import OutlineOutput, ReviewOutput
 from src.agents.summarizer import Summarizer
 from src.agents.writer import Writer
 from src.llm.registry import ModelRegistry
 from src.memory.md_store import MdStore
 from src.memory.memory_manager import ChapterContext, MemoryManager
+from src.orchestrator.finalize import finalize_chapter
 from src.orchestrator.state import NovelState, plan_for_chapter
+from src.skills.memory_bus import EVENT_OUTLINE_APPROVED, MemoryBus
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    from src.skills.registry import SkillRegistry
 
 logger = get_logger(__name__)
 
@@ -43,6 +48,9 @@ class Pipeline:
     writer: Writer
     editor: Editor
     summarizer: Summarizer
+    # Skill 扩展（M3 / T3.3）：记忆总线 + 已启用 Skill 容器（可缺省，核心流程零依赖）
+    bus: Optional[MemoryBus] = None
+    skills: Optional["SkillRegistry"] = None
 
 
 def build_graph(pipe: Pipeline, checkpoint_db: Path):
@@ -69,6 +77,11 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
         )
         if decision.get("action") == "approve":
             logger.info("大纲人审通过，进入章节循环")
+            if pipe.bus is not None:
+                pipe.bus.publish(EVENT_OUTLINE_APPROVED, {
+                    "novel_id": state.get("novel_id", ""),
+                    "book_title": state["outline"].get("book_title", ""),
+                })
             return {
                 "outline_feedback": "",
                 "current_chapter": 1,
@@ -212,39 +225,16 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
         chapter = state["current_chapter"]
         volume = state["current_volume"]
         ctx = ChapterContext(**state["chapter_ctx"])
-        summary = pipe.summarizer.summarize(
-            chapter, state["draft_text"], ctx.unresolved_foreshadowing,
-            total_chapters=state["total_chapters"],
-            is_finale=chapter >= state["total_chapters"],
-        )
-        pipe.memory.writeback_chapter(
+        finalize_chapter(
+            pipe,
             chapter=chapter,
             volume=volume,
-            summary_content=summary.summary,
-            character_updates={u.name: u.updates for u in summary.character_updates},
-            foreshadow_ops=[op.model_dump() for op in summary.foreshadow_ops],
+            draft_text=state["draft_text"],
+            ctx=ctx,
+            review=state.get("review"),
+            first_review_passed=state.get("first_review_passed"),
             total_chapters=state["total_chapters"],
         )
-        # 章节 frontmatter 终态更新
-        review = ReviewOutput.model_validate(state["review"]) if state.get("review") else None
-        rel = pipe.store.chapter_rel_path(volume, chapter)
-        pipe.store.update_metadata(
-            rel,
-            {
-                "status": "approved",
-                "characters": summary.characters_present,
-                "score": review.overall if review else None,
-                "first_review_passed": state.get("first_review_passed"),
-                "foreshadow_planted": [
-                    op.desc for op in summary.foreshadow_ops if op.action == "plant"
-                ],
-                "foreshadow_resolved": [
-                    op.id for op in summary.foreshadow_ops if op.action == "resolve"
-                ],
-            },
-            commit_message=f"ch-{chapter:03d} 人审通过，记忆回写",
-        )
-        logger.info("第 %d 章完成（%d/%d）", chapter, chapter, state["total_chapters"])
         if chapter >= state["total_chapters"]:
             return {"done": True}
         return {"current_chapter": chapter + 1, "done": False}

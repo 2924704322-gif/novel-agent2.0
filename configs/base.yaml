@@ -24,3 +24,10 @@ generation:
   default_target_words: 3000
   max_partial_retries: 2
   max_full_retries: 2
+
+# Skill 扩展（T3.3）：按名启用/配置，具体字段见各 Skill 的 SettingsModel
+skills:
+  image_gen:
+    enabled: false      # 立绘为可选扩展，基线默认关闭
+    dry_run: true       # 占位 URL 模式，不产生生图 API 成本
+    auto_on_update: false

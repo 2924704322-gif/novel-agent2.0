@@ -90,6 +90,21 @@ class ReviewOutput(BaseModel):
         return round((self.consistency + self.plot + self.continuity + self.prose) / 4, 2)
 
 
+# ---------- Editor 跨卷一致性合并审查（R2，卷级并行后执行） ----------
+
+class CrossVolumeIssue(BaseModel):
+    volumes: list[int] = Field(description="涉及冲突的卷号列表")
+    severity: Literal["major", "minor"]
+    description: str = Field(description="跨卷冲突描述（设定/角色状态/时间线）")
+    suggestion: str = Field(description="修改建议")
+
+
+class CrossVolumeReviewOutput(BaseModel):
+    consistent: bool = Field(description="并行卷之间是否不存在 major 级设定冲突")
+    issues: list[CrossVolumeIssue] = Field(default_factory=list)
+    comment: str = Field(default="", description="总评一句话")
+
+
 # ---------- Summarizer ----------
 
 class CharacterUpdate(BaseModel):

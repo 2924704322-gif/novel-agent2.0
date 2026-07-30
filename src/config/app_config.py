@@ -55,6 +55,9 @@ class AppConfig(BaseModel):
     vector_store: VectorStoreConfig
     retrieval: RetrievalConfig = RetrievalConfig()
     generation: GenerationConfig = GenerationConfig()
+    # Skill 扩展配置（T3.3）：{skill_name: {enabled: bool, ...}}，
+    # 具体字段由各 Skill 的 SettingsModel 校验（装配时 Fail-Fast）
+    skills: dict = {}
 
 
 # ---------- Deep Merge ----------

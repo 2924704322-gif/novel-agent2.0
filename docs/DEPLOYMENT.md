@@ -34,6 +34,12 @@ cp .env.example .env
 支持任意 OpenAI 兼容 API（DeepSeek / GPT / 通义 / Kimi / 智谱 / 硅基流动 / Ollama 等）。
 模型档位在 `configs/models.yaml` 中配置，密钥用 `${ENV_VAR}` 占位符从环境注入。
 
+> **Embedding 默认档**：`configs/models.yaml` 的 `embedding` 默认使用硅基流动
+> `BAAI/bge-m3`（`openai_compat`，中文优化），需在 `.env` 配置 `EMBEDDING_API_KEY`。
+> 离线/无 key 时可将 `embedding.type` 改回 `chroma_default`（零依赖）或 `local_bge`
+> （本地推理，需 `pip install FlagEmbedding`）。切换 embedding 模型后须执行
+> `rebuild-index` 全量重建向量索引。
+
 ---
 
 ## 3. 分层配置体系（T3.1）
@@ -90,6 +96,44 @@ python tests/deploy_verify.py        # 输出 deploy-verify-ok
 ```
 
 ---
+
+## 4b. 卷级并行模式（T2.2）与 Skill 扩展（T3.3）
+
+### 卷级并行
+
+对多卷长篇（如 30 章），可用 `--parallel` 启用卷级并行：大纲阶段后按卷依赖
+（`depends_on`）拓扑分波，同一波次内互不依赖的卷并行起草（writer→editor 自动
+分级重写），合并后按章节号升序**逐章人审**（D4 不妥协），波次含多卷时执行
+**跨卷一致性合并审查**（R2，报告落盘 `reviews/cross-vol-wave-NN.review.md`）。
+
+```bash
+# 并行创建（大纲人审 → 波次并行起草 → 逐章人审 → 跨卷审查）
+python -m src.cli.main create my-novel --brief "..." --chapters 30 --parallel
+
+# 并行续跑（以 MD 事实源自证断点：status=approved 章节跳过、既有大纲/跨卷报告复用）
+python -m src.cli.main resume my-novel --parallel
+
+# 预览调度波次（不执行生成）
+python -m src.cli.main schedule my-novel
+```
+
+并行模式不依赖 LangGraph 检查点，中断后重跑同一命令即恢复。`--workers N`
+可指定并行线程上限（默认按波次卷数自适应）。
+
+### Skill 扩展
+
+Skill 以插件式接入，不侵入核心生成流程；在 `configs/<env>.yaml` 的 `skills`
+段以 `enabled: true` 启用，并通过记忆总线事件（章节定稿 / 角色更新）自动触发。
+
+```bash
+# 列出已注册 Skill 及启用状态
+python -m src.cli.main skills my-novel
+
+# 手动执行指定 Skill（如为角色生成立绘）
+python -m src.cli.main skill-run my-novel image_gen --args '{"name": "林尘"}'
+```
+---
+
 
 ## 5. PROD 环境部署（Milvus）
 
@@ -148,6 +192,7 @@ python tests/test_vector_backend.py
 python tests/test_app_config.py
 python tests/test_hybrid.py
 python tests/test_scheduler.py
+python tests/test_parallel_runner.py
 python tests/e2e_mock.py
 python tests/smoke_graph.py
 python tests/smoke_memory.py
