@@ -90,16 +90,41 @@ INDEX_HTML = r"""<!DOCTYPE html>
   .qchip { font-size:12px; padding:3px 10px; border-radius:12px; cursor:pointer;
            background:#20242e; border:1px solid var(--border); color:var(--muted); }
   .qchip:hover { border-color:var(--accent); color:var(--accent); }
+  .book-bar { display:flex; align-items:center; gap:8px; }
+  .book-bar select { background:#0f1115; color:var(--fg); border:1px solid var(--border);
+                     border-radius:6px; padding:4px 8px; font-family:inherit; font-size:13px; }
+  .btn-shelf { background:transparent; color:var(--accent); border-color:var(--accent);
+               padding:4px 12px; font-size:13px; margin:0; }
+  .shelf { max-width:820px; margin-bottom:20px; padding:16px 20px;
+           background:var(--panel); border:1px solid var(--border); border-radius:8px; }
+  .shelf h3 { margin:0 0 12px; font-size:15px; }
+  .shelf-grid { display:flex; flex-wrap:wrap; gap:12px; }
+  .book-card { width:220px; padding:12px 14px; border-radius:8px; cursor:pointer;
+               background:#1d2530; border:1px solid var(--border); }
+  .book-card:hover { border-color:var(--accent); }
+  .book-card.cur { border-color:var(--accent); border-width:2px; }
+  .book-card h4 { margin:0 0 6px; font-size:14px; }
+  .book-card .meta { font-size:12px; color:var(--muted); line-height:1.7; }
+  .book-card .tag-active { font-size:11px; color:var(--green); }
+  .shelf-new { margin-top:14px; display:flex; gap:8px; }
+  .shelf-new input { flex:1; max-width:260px; background:#0f1115; color:var(--fg);
+                     border:1px solid var(--border); border-radius:6px; padding:6px 10px;
+                     font-family:inherit; }
 </style>
 </head>
 <body>
 <header>
-  <h1>📖 小说审阅系统 · <span class="id">__NOVEL_ID__</span> <span id="mode"></span></h1>
+  <h1>📖 小说审阅系统 · <span class="id" id="curBook">__NOVEL_ID__</span> <span id="mode"></span></h1>
+  <div class="book-bar">
+    <select id="bookSel" onchange="switchBook(this.value)"></select>
+    <button class="btn-shelf" onclick="toggleShelf()">📚 书架</button>
+  </div>
   <div class="metrics" id="metrics"></div>
 </header>
 <div class="layout">
   <div class="sidebar" id="sidebar"></div>
   <main>
+    <div id="shelf" style="display:none"></div>
     <div id="pending"></div>
     <div id="queue"></div>
     <div id="trend"></div>
@@ -109,10 +134,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
 </div>
 <script>
 const NOVEL_ID = "__NOVEL_ID__";
+let currentNovel = NOVEL_ID;   // 书架当前书（P4-B）：注入所有 fetch
 let current = null;
 
 async function api(path, opts) {
-  const r = await fetch("/api" + path, opts);
+  const sep = path.includes("?") ? "&" : "?";
+  const r = await fetch("/api" + path + sep + "novel=" + encodeURIComponent(currentNovel), opts);
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
@@ -311,6 +338,76 @@ async function decide(action) {
   document.getElementById("pending").innerHTML = "<p style='color:#8a92a3'>已提交，生成中...</p>";
 }
 
+// ---------- 书架（P4-B） ----------
+
+let booksCache = [];
+
+async function loadBooks() {
+  try { booksCache = (await api("/books")).books || []; } catch(e) { return; }
+  const sel = document.getElementById("bookSel");
+  sel.innerHTML = booksCache.map(b =>
+    `<option value="${b.novel_id}" ${b.novel_id===currentNovel?'selected':''}>` +
+    `${esc(b.title)}${b.active?' ●':''}</option>`).join("");
+  renderShelf();
+}
+
+function renderShelf() {
+  const el = document.getElementById("shelf");
+  if (el.style.display === "none") return;
+  // 轮询重绘保留新书输入框的内容与焦点（避免用户输入被清空）
+  const prev = document.getElementById("newBookId");
+  const draft = prev ? prev.value : "";
+  const hadFocus = prev && document.activeElement === prev;
+  const cards = booksCache.map(b => {
+    const rate = b.chapters ? Math.round(b.approved / b.chapters * 100) : 0;
+    return `<div class="book-card ${b.novel_id===currentNovel?'cur':''}"
+      onclick="switchBook('${b.novel_id}')">
+      <h4>${esc(b.title)} ${b.active?'<span class="tag-active">● 生成中</span>':''}</h4>
+      <div class="meta">ID：${b.novel_id}<br>进度：${b.approved}/${b.chapters} 章（${rate}%）</div>
+    </div>`;
+  }).join("");
+  el.innerHTML = `<div class="shelf"><h3>📚 书架</h3>
+    <div class="shelf-grid">${cards || '<span class="q-label">暂无书目</span>'}</div>
+    <div class="shelf-new"><input id="newBookId" placeholder="新书 ID（字母/数字/下划线/连字符）"/>
+      <button class="btn-shelf" onclick="createBook()">＋ 新建书</button></div></div>`;
+  const inp = document.getElementById("newBookId");
+  if (inp) { inp.value = draft; if (hadFocus) inp.focus(); }
+}
+
+function toggleShelf() {
+  const el = document.getElementById("shelf");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+  renderShelf();
+}
+
+async function createBook() {
+  const nid = document.getElementById("newBookId").value.trim();
+  if (!nid) { alert("请输入新书 ID"); return; }
+  try {
+    await api("/books", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({novel_id: nid})});
+  } catch(e) { alert("新建失败：" + e.message); return; }
+  await loadBooks();
+  switchBook(nid);
+}
+
+async function switchBook(nid) {
+  if (nid === currentNovel) return;
+  currentNovel = nid;
+  // 重置会话级轮询状态与待审缓存（不同书互不串台）
+  current = null; pendingKey = null; lastPending = null;
+  document.getElementById("curBook").textContent = nid;
+  document.getElementById("detail").innerHTML =
+    '<div class="empty">← 从左侧选择章节查看，或等待待审项出现</div>';
+  document.getElementById("pending").innerHTML = "";
+  document.getElementById("trend").innerHTML = "";
+  document.getElementById("crossvol").innerHTML = "";
+  document.getElementById("queue").innerHTML = "";
+  await loadBooks();
+  await loadChapters();
+  await poll();
+}
+
 async function poll() {
   try {
     const s = await api("/status");
@@ -327,8 +424,10 @@ async function poll() {
   } catch(e) { /* ignore transient */ }
 }
 poll();
+loadBooks();
 setInterval(poll, 2500);
 setInterval(loadChapters, 5000);
+setInterval(loadBooks, 10000);
 </script>
 </body>
 </html>

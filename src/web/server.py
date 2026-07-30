@@ -5,12 +5,15 @@
 - Web 后端持有已编译图与线程配置，前端的通过/打回通过 Command(resume=...) 恢复图执行。
 - 后端在后台线程推进生成，遇 interrupt 挂起并把待审 payload 暴露给前端轮询。
 - 所有正文/评分均从 MD 事实源读取渲染，Web 不持有独立数据副本。
+- 多书书架（v2.0 P4-B）：SessionHub 按 novel_id 管理多个 ReviewSession，
+  各 /api/* 端点经可选 novel query 参数路由，缺省用启动时的默认书。
 
-启动：python -m src.web.server --novel-id my-novel
+启动：python -m src.web.server --novel-id my-novel（--novel-id 为默认打开的书）
 """
 
 from __future__ import annotations
 
+import re
 import threading
 from pathlib import Path
 from typing import Optional
@@ -46,6 +49,10 @@ class StartBody(BaseModel):
 class ResumeBody(BaseModel):
     parallel: bool = False
     workers: int = 0
+
+
+class BookCreateBody(BaseModel):
+    novel_id: str
 
 
 # ---------- 生成会话：在后台线程驱动 LangGraph，interrupt 时挂起 ----------
@@ -247,30 +254,105 @@ class ReviewSession:
             }
 
 
+# ---------- 多书会话中枢（v2.0 P4-B）----------
+
+_NOVEL_ID_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]*$")
+
+
+class SessionHub:
+    """按 novel_id 管理多个 ReviewSession（线程安全，多书并存）。"""
+
+    def __init__(self, target_words: int = 3000):
+        self._target_words = target_words
+        self._lock = threading.Lock()
+        self._sessions: dict[str, ReviewSession] = {}
+
+    def get_or_create(self, novel_id: str) -> ReviewSession:
+        if not _NOVEL_ID_RE.match(novel_id or ""):
+            raise ValueError(f"非法书名标识：{novel_id!r}（仅限字母/数字/下划线/连字符）")
+        with self._lock:
+            if novel_id not in self._sessions:
+                self._sessions[novel_id] = ReviewSession(novel_id, self._target_words)
+            return self._sessions[novel_id]
+
+    def active_ids(self) -> set[str]:
+        with self._lock:
+            return {nid for nid, s in self._sessions.items() if s.snapshot()["started"]}
+
+
 # ---------- FastAPI 应用 ----------
 
 def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
     app = FastAPI(title="小说审阅系统 v1.0")
-    session = ReviewSession(novel_id, target_words)
+    hub = SessionHub(target_words)
+    session = hub.get_or_create(novel_id)   # 默认书会话（兼容既有单书用法）
     app.state.session = session
+    app.state.hub = hub
 
-    def _store() -> MdStore:
-        return session.store()
+    def _sess(novel: str = "") -> ReviewSession:
+        """novel query 参数 → 对应书的会话；缺省用默认书。"""
+        try:
+            return hub.get_or_create(novel or novel_id)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
         return _INDEX_HTML.replace("__NOVEL_ID__", novel_id)
 
+    @app.get("/api/books")
+    def books() -> JSONResponse:
+        """书架：枚举 novels_dir 下全部书目及进度元信息。"""
+        novels_dir = get_settings().novels_dir
+        active = hub.active_ids()
+        items = []
+        ids = set()
+        if novels_dir.exists():
+            ids = {p.name for p in novels_dir.iterdir()
+                   if p.is_dir() and _NOVEL_ID_RE.match(p.name)}
+        ids.add(novel_id)   # 默认书未落盘也展示
+        for nid in sorted(ids):
+            store = MdStore(novels_dir / nid, auto_git=False)
+            title = nid
+            if store.exists("settings/outline.md"):
+                title = store.read("settings/outline.md").metadata.get("title") or nid
+            chapters = store.list_chapters() if store.root.exists() else []
+            approved = sum(1 for c in chapters
+                           if c.metadata.get("status") == "approved")
+            items.append({
+                "novel_id": nid,
+                "title": title,
+                "chapters": len(chapters),
+                "approved": approved,
+                "active": nid in active,
+                "is_default": nid == novel_id,
+            })
+        return JSONResponse({"books": items})
+
+    @app.post("/api/books")
+    def create_book(body: BookCreateBody) -> JSONResponse:
+        """新建书：校验 slug 后创建空书目录骨架（后续经该书 /api/start 走 bootstrap）。"""
+        nid = body.novel_id.strip()
+        if not _NOVEL_ID_RE.match(nid):
+            raise HTTPException(400, f"非法书名标识：{nid!r}（仅限字母/数字/下划线/连字符）")
+        book_dir = get_settings().novels_dir / nid
+        if book_dir.exists():
+            raise HTTPException(409, f"书 {nid} 已存在")
+        for sub in ("chapters", "settings", "summaries", "reviews"):
+            (book_dir / sub).mkdir(parents=True, exist_ok=True)
+        hub.get_or_create(nid)
+        return JSONResponse({"ok": True, "novel_id": nid})
+
     @app.get("/api/status")
-    def status() -> JSONResponse:
-        snap = session.snapshot()
-        store = _store()
-        metrics = _compute_metrics(store)
+    def status(novel: str = "") -> JSONResponse:
+        s = _sess(novel)
+        snap = s.snapshot()
+        metrics = _compute_metrics(s.store())
         return JSONResponse({**snap, "metrics": metrics})
 
     @app.get("/api/chapters")
-    def chapters() -> JSONResponse:
-        store = _store()
+    def chapters(novel: str = "") -> JSONResponse:
+        store = _sess(novel).store()
         if not store.root.exists():
             return JSONResponse({"chapters": []})
         items = []
@@ -292,8 +374,8 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         return JSONResponse({"chapters": items})
 
     @app.get("/api/chapters/{chapter}")
-    def chapter_detail(chapter: int) -> JSONResponse:
-        store = _store()
+    def chapter_detail(chapter: int, novel: str = "") -> JSONResponse:
+        store = _sess(novel).store()
         # 章节可能跨卷，遍历定位
         target = None
         for doc in store.list_chapters():
@@ -322,8 +404,8 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         )
 
     @app.get("/api/outline")
-    def outline() -> JSONResponse:
-        store = _store()
+    def outline(novel: str = "") -> JSONResponse:
+        store = _sess(novel).store()
         rel = "settings/outline.md"
         if not store.exists(rel):
             return JSONResponse({"html": None})
@@ -332,9 +414,9 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         )
 
     @app.get("/api/cross-volume")
-    def cross_volume() -> JSONResponse:
+    def cross_volume(novel: str = "") -> JSONResponse:
         """跨卷一致性审查报告（并行模式 R2 产物）列表 + 渲染。"""
-        store = _store()
+        store = _sess(novel).store()
         reviews_dir = store.root / "reviews"
         reports = []
         if reviews_dir.exists():
@@ -353,14 +435,14 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         return JSONResponse({"reports": reports})
 
     @app.get("/api/pending")
-    def pending() -> JSONResponse:
+    def pending(novel: str = "") -> JSONResponse:
         """当前待人审项（大纲或章节）。"""
-        return JSONResponse(session.snapshot())
+        return JSONResponse(_sess(novel).snapshot())
 
     @app.get("/api/queue")
-    def queue() -> JSONResponse:
+    def queue(novel: str = "") -> JSONResponse:
         """待审队列（P2）：波次内已起草尚未定稿的章节（status=draft）升序。"""
-        store = _store()
+        store = _sess(novel).store()
         if not store.root.exists():
             return JSONResponse({"queue": []})
         items = []
@@ -383,29 +465,29 @@ def create_app(novel_id: str, target_words: int = 3000) -> FastAPI:
         return JSONResponse({"queue": items})
 
     @app.post("/api/decision")
-    def decision(body: Decision) -> JSONResponse:
+    def decision(body: Decision, novel: str = "") -> JSONResponse:
         payload = {"action": body.action}
         if body.action == "reject":
             payload["feedback"] = body.feedback
             payload["revision_mode"] = body.revision_mode
         try:
-            session.submit_decision(payload)
+            _sess(novel).submit_decision(payload)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
 
     @app.post("/api/start")
-    def start(body: StartBody) -> JSONResponse:
+    def start(body: StartBody, novel: str = "") -> JSONResponse:
         try:
-            session.start(body.brief, body.chapters, body.parallel, body.workers)
+            _sess(novel).start(body.brief, body.chapters, body.parallel, body.workers)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
 
     @app.post("/api/resume")
-    def resume(body: ResumeBody = ResumeBody()) -> JSONResponse:
+    def resume(body: ResumeBody = ResumeBody(), novel: str = "") -> JSONResponse:
         try:
-            session.resume_existing(body.parallel, body.workers)
+            _sess(novel).resume_existing(body.parallel, body.workers)
         except RuntimeError as exc:
             raise HTTPException(409, str(exc))
         return JSONResponse({"ok": True})
@@ -449,7 +531,8 @@ def main() -> None:
     from src.utils.logger import setup_logging
 
     parser = argparse.ArgumentParser(description="小说 Web 审阅系统")
-    parser.add_argument("--novel-id", required=True)
+    parser.add_argument("--novel-id", required=True,
+                        help="默认打开的书（书架可切换/新建其他书）")
     parser.add_argument("--words", type=int, default=3000)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
