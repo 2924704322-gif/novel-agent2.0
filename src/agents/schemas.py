@@ -121,8 +121,19 @@ class ForeshadowOp(BaseModel):
     resolve_ch: Optional[int] = Field(default=None, description="plant 时预期回收章")
 
 
+class StateOp(BaseModel):
+    """实体状态板变更：影响后续剧情的硬事实（被捕/死亡/身份揭露/物品易主等）。"""
+
+    entity: str = Field(description="实体名（角色/物品/势力，或 时间线 表示全局事件锚点）")
+    fact: str = Field(description="一句话陈述的硬事实，如：被李正逮捕，关押于第九处")
+
+
 class SummaryOutput(BaseModel):
     summary: str = Field(description="300-500 字结构化摘要")
     characters_present: list[str] = Field(description="出场角色清单")
     character_updates: list[CharacterUpdate] = Field(default_factory=list)
     foreshadow_ops: list[ForeshadowOp] = Field(default_factory=list)
+    state_ops: list[StateOp] = Field(
+        default_factory=list,
+        description="实体状态板变更；无硬事实变更时为空",
+    )

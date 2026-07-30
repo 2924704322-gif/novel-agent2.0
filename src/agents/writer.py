@@ -36,6 +36,15 @@ def _fmt_foreshadowing(items: list[dict]) -> str:
     )
 
 
+def _fmt_state_board(items: list[dict]) -> str:
+    if not items:
+        return "（无）"
+    return "\n".join(
+        f"- 【{i.get('entity')}】{i.get('fact')}（第{i.get('chapter')}章确立）"
+        for i in items
+    )
+
+
 class Writer:
     """章节正文生成；支持携带 Editor 问题清单 / 人工意见的重写。"""
 
@@ -73,6 +82,7 @@ class Writer:
             foreshadowing=_fmt_foreshadowing(ctx.unresolved_foreshadowing),
             due_foreshadowing=_fmt_foreshadowing(ctx.due_foreshadowing),
             worldview_rules=_fmt_list(ctx.worldview_rules),
+            state_board=_fmt_state_board(ctx.state_board),
         )
         mode = "重写" if revision_notes else "初稿"
         logger.info("Writer: 第 %d 章%s生成中 ...", ctx.chapter, mode)

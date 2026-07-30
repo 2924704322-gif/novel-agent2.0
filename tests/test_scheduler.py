@@ -45,6 +45,7 @@ class _Result:
         self.content = content
         self.provider_name = "mock"
         self.model = "mock-1"
+        self.used_fallback = False
 
 
 class _MockWriter:

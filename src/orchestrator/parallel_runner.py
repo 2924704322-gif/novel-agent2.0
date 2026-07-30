@@ -218,8 +218,18 @@ def _review_until_approved(pipe, state: dict, rec: dict,
         feedback = decision.get("feedback", "")
         logger.info("第 %d 章被人工打回：%s", rec["chapter"], feedback)
         plan = {"chapter": rec["chapter"], "volume": rec["volume"], "title": rec["title"]}
+        # 重稿前刷新状态板：波次内前面章节定稿新增的硬事实要让重稿看到
+        ctx = ChapterContext(**rec["ctx"])
+        fresh = pipe.memory.retrieve_context(
+            chapter=ctx.chapter,
+            chapter_outline=ctx.outline,
+            characters=list(ctx.character_states.keys()),
+            total_chapters=state["total_chapters"],
+            is_finale=ctx.chapter >= state["total_chapters"],
+        )
+        ctx.state_board = fresh.state_board
         rec = draft_chapter(
-            pipe, plan, ChapterContext(**rec["ctx"]),
+            pipe, plan, ctx,
             revision_notes=f"【人工审阅打回意见，必须逐条落实】\n{feedback}",
             previous_text=rec["draft_text"],
             start_attempt=rec.get("attempt", 1),

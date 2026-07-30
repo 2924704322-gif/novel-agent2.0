@@ -110,7 +110,8 @@ class _MockMemory:
         return 0
 
     def writeback_chapter(self, chapter, volume, summary_content,
-                          character_updates, foreshadow_ops, total_chapters):
+                          character_updates, foreshadow_ops, total_chapters,
+                          state_ops=None):
         self.writebacks.append(chapter)
         self._store.write(self._store.summary_rel_path(chapter), summary_content,
                           metadata={"chapter": chapter})
@@ -121,6 +122,7 @@ class _Result:
         self.content = content
         self.provider_name = "mock"
         self.model = "mock-1"
+        self.used_fallback = False
 
 
 class _MockWriter:
@@ -161,7 +163,7 @@ class _MockEditor:
 
 class _MockSummarizer:
     def summarize(self, chapter, chapter_text, unresolved_foreshadowing,
-                  total_chapters=0, is_finale=False):
+                  total_chapters=0, is_finale=False, state_board=None):
         return SummaryOutput(summary=f"摘要{chapter}", characters_present=["主角"],
                              character_updates=[], foreshadow_ops=[])
 

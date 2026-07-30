@@ -19,6 +19,9 @@ FAR_SUMMARY_CHARS = 100
 # 伏笔主动召回（M2 / T2.4）：距预期回收章 ≤N 章时视为"临期"，注入紧急提醒
 FORESHADOW_DUE_WINDOW = 2
 
+# 实体状态板（v2.0 P1）：影响后续剧情的硬事实表，起草前全量直读注入 Writer
+STATE_BOARD_REL = "settings/state-board.md"
+
 
 def kind_for_path(rel_path: str) -> str:
     """由相对路径推断文档类型。"""
@@ -54,6 +57,7 @@ class ChapterContext:
     unresolved_foreshadowing: list[dict] = field(default_factory=list)  # ③未回收伏笔
     due_foreshadowing: list[dict] = field(default_factory=list)  # ③b 临期/超期伏笔（主动召回）
     worldview_rules: list[str] = field(default_factory=list)    # ④世界观规则
+    state_board: list[dict] = field(default_factory=list)       # ⑤实体状态板（硬事实，直读）
 
 
 class MemoryManager:
@@ -188,6 +192,17 @@ class MemoryManager:
         for hit in self.hybrid.query(chapter_outline, top_k=top_k, kind="worldview"):
             ctx.worldview_rules.append(hit.text)
 
+        # ⑤ 实体状态板：全量直读硬事实（事实源优先，不走向量）。
+        # 只注入 chapter < 当前章的事实，防止并行波次内后卷先定稿时
+        # 将"未来章节"的事实泄露给前面章节的重稿。
+        if self.store.exists(STATE_BOARD_REL):
+            doc = self.store.read(STATE_BOARD_REL)
+            for item in doc.metadata.get("items", []) or []:
+                if not isinstance(item, dict):
+                    continue
+                if (item.get("chapter") or 0) < chapter:
+                    ctx.state_board.append(item)
+
         return ctx
 
     # ---------- 记忆回写 ----------
@@ -200,6 +215,7 @@ class MemoryManager:
         character_updates: dict[str, dict],
         foreshadow_ops: list[dict],
         total_chapters: int = 0,
+        state_ops: list[dict] | None = None,
     ) -> None:
         """人审通过后的记忆回写：摘要入库 + 角色状态更新 + 伏笔表更新 + 重嵌入。"""
         # 1) 摘要 MD 落盘并嵌入
@@ -233,6 +249,10 @@ class MemoryManager:
         # 3) 伏笔表更新（埋设 planted / 回收 resolved）
         if foreshadow_ops:
             self._apply_foreshadow_ops(chapter, foreshadow_ops, total_chapters)
+
+        # 4) 实体状态板更新（硬事实追加）
+        if state_ops:
+            self.apply_state_ops(chapter, state_ops)
 
         self.store.mark_synced([sum_rel])
 
@@ -296,6 +316,42 @@ class MemoryManager:
             fs_rel, content, meta, commit_message=f"ch-{chapter:03d} 伏笔表更新"
         )
         self.index_document(fs_rel)
+
+    def apply_state_ops(self, chapter: int, ops: list[dict]) -> None:
+        """实体状态板追加硬事实（同伏笔表模式：frontmatter items 整表覆写）。
+
+        去重规则：同 entity + 同 fact 已存在则跳过（Summarizer 常重复抽取既有事实）。
+        事实只追加不修改：状态演进（如被捕→越狱）以新条目记录，保留时间线。
+        """
+        if self.store.exists(STATE_BOARD_REL):
+            doc = self.store.read(STATE_BOARD_REL)
+            meta = {k: v for k, v in doc.metadata.items() if not k.startswith("_")}
+            content = doc.content
+        else:
+            meta, content = {}, "# 实体状态板\n\n影响后续剧情的硬事实，结构化条目见 frontmatter items。"
+        items: list[dict] = list(meta.get("items", []) or [])
+        existing = {
+            ((i.get("entity") or "").strip(), (i.get("fact") or "").strip())
+            for i in items
+            if isinstance(i, dict)
+        }
+        added = 0
+        for op in ops:
+            entity = (op.get("entity") or "").strip()
+            fact = (op.get("fact") or "").strip()
+            if not entity or not fact or (entity, fact) in existing:
+                continue
+            items.append({"entity": entity, "fact": fact, "chapter": chapter})
+            existing.add((entity, fact))
+            added += 1
+        if not added:
+            return
+        meta["items"] = items
+        self.store.write(
+            STATE_BOARD_REL, content, meta,
+            commit_message=f"ch-{chapter:03d} 状态板更新（+{added} 条）",
+        )
+        logger.info("状态板：第 %d 章新增 %d 条硬事实", chapter, added)
 
     def foreshadowing_stats(self) -> dict:
         """伏笔回收率统计（验收指标②）。"""

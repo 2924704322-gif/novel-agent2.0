@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.agents.prompt_loader import render_prompt
 from src.agents.schemas import SummaryOutput
-from src.agents.writer import _fmt_foreshadowing
+from src.agents.writer import _fmt_foreshadowing, _fmt_state_board
 from src.llm.base import ChatMessage
 from src.llm.registry import ModelRegistry
 from src.llm.structured import chat_structured
@@ -26,6 +26,7 @@ class Summarizer:
         unresolved_foreshadowing: list[dict],
         total_chapters: int = 0,
         is_finale: bool = False,
+        state_board: list[dict] | None = None,
     ) -> SummaryOutput:
         logger.info("Summarizer: 生成第 %d 章摘要 ...", chapter)
         if is_finale:
@@ -50,16 +51,18 @@ class Summarizer:
             chapter=chapter,
             chapter_text=chapter_text,
             foreshadowing=_fmt_foreshadowing(unresolved_foreshadowing),
+            state_board=_fmt_state_board(state_board or []),
             finale_directive=finale_directive,
         )
         out = chat_structured(
             self._registry, ROLE, [ChatMessage("user", prompt)], SummaryOutput
         )
         logger.info(
-            "Summarizer: 第 %d 章摘要完成（%d 字，%d 角色更新，%d 伏笔操作）",
+            "Summarizer: 第 %d 章摘要完成（%d 字，%d 角色更新，%d 伏笔操作，%d 状态板变更）",
             chapter,
             len(out.summary),
             len(out.character_updates),
             len(out.foreshadow_ops),
+            len(out.state_ops),
         )
         return out

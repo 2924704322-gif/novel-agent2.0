@@ -49,7 +49,7 @@ def t_render_prompt_ok():
 
     out = render_prompt(
         "summarizer", chapter="3", chapter_text="正文内容", foreshadowing="（无）",
-        finale_directive="",
+        finale_directive="", state_board="（空）",
     )
     assert "正文内容" in out and "{{" not in out
 

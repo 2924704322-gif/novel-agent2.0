@@ -34,6 +34,7 @@ def finalize_chapter(
         chapter, draft_text, ctx.unresolved_foreshadowing,
         total_chapters=total_chapters,
         is_finale=chapter >= total_chapters,
+        state_board=ctx.state_board,
     )
     pipe.memory.writeback_chapter(
         chapter=chapter,
@@ -42,6 +43,7 @@ def finalize_chapter(
         character_updates={u.name: u.updates for u in summary.character_updates},
         foreshadow_ops=[op.model_dump() for op in summary.foreshadow_ops],
         total_chapters=total_chapters,
+        state_ops=[op.model_dump() for op in summary.state_ops],
     )
     # 章节 frontmatter 终态更新
     review_out = ReviewOutput.model_validate(review) if review else None
