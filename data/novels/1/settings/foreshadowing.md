@@ -22,12 +22,14 @@ items:
   id: f004
   planted_ch: 2
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 母亲深夜听到动静，却选择无视，暗示她知道但默许。
   id: f005
   planted_ch: 2
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 小夏说『别停』，表明她主动接纳，可能隐藏更深的情感。
   id: f006
   planted_ch: 3
@@ -37,7 +39,8 @@ items:
   id: f007
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 小灯日记本密码为小夏生日，日记内容可能被母亲发现，引发冲突。
   id: f008
   planted_ch: 1
