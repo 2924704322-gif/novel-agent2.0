@@ -6,6 +6,12 @@ items:
 - chapter: 1
   entity: 林默
   fact: 在检查记录中写下『有趣』，并将记录本锁入抽屉，暗示其行为异常
+- chapter: 2
+  entity: 林晓
+  fact: 确认将于下月结婚
+- chapter: 2
+  entity: 林默
+  fact: 确认微型摄像头未被发现，并查看偷拍照片
 ---
 
 # 实体状态板
