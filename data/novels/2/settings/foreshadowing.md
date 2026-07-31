@@ -10,7 +10,8 @@ items:
   id: f002
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 林默的完美主义倾向，对检查记录极其苛刻，暗示他可能有不可告人的秘密。
   id: f003
   planted_ch: 1
