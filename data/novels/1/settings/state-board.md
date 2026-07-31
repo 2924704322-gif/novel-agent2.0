@@ -12,6 +12,12 @@ items:
 - chapter: 2
   entity: 小灯
   fact: 亲吻小夏后颈和肩胛骨，小夏未严厉拒绝，小灯决心继续
+- chapter: 3
+  entity: 小灯
+  fact: 与小夏发生性关系，关系突破
+- chapter: 3
+  entity: 小夏
+  fact: 主动亲吻小灯，并发生性关系，关系突破
 ---
 
 # 实体状态板
