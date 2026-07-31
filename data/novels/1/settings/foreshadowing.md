@@ -4,7 +4,8 @@ items:
   id: f001
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 1
+  status: resolved
 - desc: 姐姐的噩梦内容从未说明，暗示她内心恐惧。
   id: f002
   planted_ch: 1
@@ -14,12 +15,14 @@ items:
   id: f003
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 1
+  status: resolved
 - desc: 姐姐提出‘我们玩个游戏’，游戏定义模糊，指向亲密关系。
   id: f004
   planted_ch: 1
   resolve_ch: 2
-  status: open
+  resolved_ch: 1
+  status: resolved
 - desc: 学校老师问及家庭，小灯撒谎，暗示外界压力。
   id: f005
   planted_ch: 2
@@ -38,6 +41,11 @@ items:
 - desc: 姐姐的车票或行李细节，埋下她可能不回来的伏笔。
   id: f008
   planted_ch: 3
+  resolve_ch: 3
+  status: open
+- desc: 姐姐提议的游戏内容未说明，可能指向更深的亲密关系或秘密。
+  id: f009
+  planted_ch: 1
   resolve_ch: 3
   status: open
 ---
