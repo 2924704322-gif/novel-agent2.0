@@ -4,7 +4,8 @@ items:
   id: f001
   planted_ch: 1
   resolve_ch: 10
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 林默对丧尸有特殊吸引力，丧尸不会主动攻击他，原因不明。
   id: f002
   planted_ch: 1
