@@ -21,12 +21,14 @@ items:
   id: f004
   planted_ch: 2
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 林默调制的安慰剂，暗示他试图控制林晓的身体反应。
   id: f005
   planted_ch: 2
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 - desc: 诊所护士常被支开，暗示林默的检查可能不合规。
   id: f006
   planted_ch: 1
@@ -37,7 +39,8 @@ items:
   id: f007
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 2
+  status: resolved
 ---
 
 # 伏笔表
