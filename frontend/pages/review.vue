@@ -128,7 +128,8 @@ function addQuick(q: string) {
 
 async function resumeRun() {
   try {
-    await backendApi('/resume', { method: 'POST', body: {} })
+    // 携带原会话的并行模式：异常后断点重新生成时保持与原生成方式一致
+    await backendApi('/resume', { method: 'POST', body: { parallel: snap.value?.parallel || false } })
     show('断点续跑已启动')
     setTimeout(poll, 800)
   } catch (e) {
@@ -288,6 +289,10 @@ async function resumeRun() {
       <template v-else-if="snap.error">
         <div class="badge-err" style="display:inline-block;margin-bottom:12px">生成会话异常</div>
         <p class="small">{{ snap.error }}</p>
+        <p class="small muted" style="margin:10px 0 14px">
+          已定稿章节不受影响，可从断点重新生成（串行模式自检查点恢复，并行模式跳过已定稿章）
+        </p>
+        <button class="btn btn-primary" @click="resumeRun">🔁 断点重新生成</button>
       </template>
       <template v-else-if="snap.done">🎉 本书生成流程已全部完成，可到「阅读」或「工具」页导出成书</template>
       <template v-else-if="snap.started">⏳ AI 正在创作中，产出待审稿后会自动出现在这里（每 3 秒轮询）</template>

@@ -25,6 +25,9 @@ STATE_BOARD_REL = "settings/state-board.md"
 # 风格一致性引擎（v2.0 P4-D）：文风指纹 MD，仿状态板全量直读注入 Writer/Editor
 STYLE_REL = "settings/style.md"
 
+# 自定义创作 Skill（用户约束）：向导选定的 Skill 合并落盘，仿 style.md 直读注入
+CUSTOM_SKILLS_REL = "settings/custom-skills.md"
+
 
 def kind_for_path(rel_path: str) -> str:
     """由相对路径推断文档类型。"""
@@ -62,6 +65,7 @@ class ChapterContext:
     worldview_rules: list[str] = field(default_factory=list)    # ④世界观规则
     state_board: list[dict] = field(default_factory=list)       # ⑤实体状态板（硬事实，直读）
     style_guide: str = ""                                        # ⑥文风指纹（style.md 直读）
+    custom_constraints: str = ""                                 # ⑦自定义 Skill 约束（custom-skills.md 直读）
 
 
 class MemoryManager:
@@ -210,6 +214,10 @@ class MemoryManager:
         # ⑥ 文风指纹（P4-D）：全量直读 style.md 正文（MD 唯一事实源，人工可编辑）
         if self.store.exists(STYLE_REL):
             ctx.style_guide = self.store.read(STYLE_REL).content.strip()
+
+        # ⑦ 自定义 Skill 约束：全量直读 custom-skills.md 正文（向导选定，人工可编辑）
+        if self.store.exists(CUSTOM_SKILLS_REL):
+            ctx.custom_constraints = self.store.read(CUSTOM_SKILLS_REL).content.strip()
 
         return ctx
 

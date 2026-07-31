@@ -23,26 +23,102 @@ class StructuredOutputError(RuntimeError):
     """结构化输出多次解析失败。"""
 
 
+def _repair_json(text: str) -> str:
+    """尽力修复 LLM 常见 JSON 破损，不保证修复后必可解析。
+
+    覆盖：字符串内未转义双引号（如 quote 字段引用原文）、字符串内裸换行/制表符、
+    尾部多余逗号、输出截断（未闭合的字符串/括号自动补齐）。
+    """
+    out: list[str] = []
+    in_str = False
+    escape = False
+    for i, ch in enumerate(text):
+        if not in_str:
+            if ch == '"':
+                in_str = True
+            out.append(ch)
+            continue
+        if escape:
+            out.append(ch)
+            escape = False
+        elif ch == "\\":
+            out.append(ch)
+            escape = True
+        elif ch == '"':
+            # 向后看首个非空白字符：后接结构符才是真闭合，否则是内容里的裸引号
+            j = i + 1
+            while j < len(text) and text[j] in " \t\r\n":
+                j += 1
+            if j >= len(text) or text[j] in ",:}]":
+                in_str = False
+                out.append(ch)
+            else:
+                out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        else:
+            out.append(ch)
+    if escape:
+        out.pop()  # 截断在反斜杠上：丢弃悬挂转义符
+    repaired = "".join(out)
+    if in_str:
+        repaired += '"'  # 截断在字符串内：补闭引号
+    # 尾部多余逗号（含截断后的悬挂逗号）
+    repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+    repaired = re.sub(r",\s*$", "", repaired)
+    # 截断补齐：扫描未闭合括号后逆序补上
+    opens: list[str] = []
+    in_str = escape = False
+    for ch in repaired:
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch in "{[":
+            opens.append(ch)
+        elif ch in "}]" and opens:
+            opens.pop()
+    for ch in reversed(opens):
+        repaired += "}" if ch == "{" else "]"
+    return repaired
+
+
 def extract_json(text: str) -> dict:
-    """从模型输出中尽力提取 JSON 对象。"""
+    """从模型输出中尽力提取 JSON 对象：多候选提取 → 失败后修复重试。"""
     text = text.strip()
-    # 1) 直接解析
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-    # 2) ```json 代码块
+    candidates = [text]
+    # ```json 代码块
     m = _JSON_BLOCK_PATTERN.search(text)
     if m:
-        try:
-            return json.loads(m.group(1))
-        except json.JSONDecodeError:
-            pass
-    # 3) 首个 { 到最后一个 } 的最大范围
+        candidates.append(m.group(1))
+    # 首个 { 到最后一个 } 的最大范围；无闭合 } 时取首个 { 到末尾（截断场景）
     start, end = text.find("{"), text.rfind("}")
-    if start != -1 and end > start:
-        return json.loads(text[start : end + 1])
-    raise json.JSONDecodeError("未找到可解析的 JSON 对象", text, 0)
+    if start != -1:
+        candidates.append(text[start: end + 1] if end > start else text[start:])
+    last_error: Optional[json.JSONDecodeError] = None
+    for cand in candidates:
+        try:
+            return json.loads(cand)
+        except json.JSONDecodeError as e:
+            last_error = e
+    # 全部候选直接解析失败：修复常见破损（裸引号/裸换行/尾逗号/截断）后重试
+    for cand in candidates:
+        try:
+            data = json.loads(_repair_json(cand))
+            logger.info("JSON 修复后解析成功（原始错误：%s）", str(last_error)[:120])
+            return data
+        except json.JSONDecodeError:
+            continue
+    raise last_error or json.JSONDecodeError("未找到可解析的 JSON 对象", text, 0)
 
 
 def chat_structured(
@@ -60,6 +136,8 @@ def chat_structured(
     """
     schema_hint = (
         "\n\n【输出格式要求】只输出一个 JSON 对象，不要输出任何其他文字。"
+        "字符串值内的换行必须写作 \\n；引用原文时若含双引号，请改用『』或「」，"
+        "避免破坏 JSON 结构。"
         f"JSON Schema 如下：\n{json.dumps(schema.model_json_schema(), ensure_ascii=False)}"
     )
     work_messages = list(messages)

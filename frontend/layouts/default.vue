@@ -7,6 +7,7 @@ const { msg } = useToast()
 const nav = [
   { to: '/', ico: '📚', label: '书架' },
   { to: '/create', ico: '✨', label: '创作向导' },
+  { to: '/interactive', ico: '🎴', label: '互动创作' },
   { to: '/review', ico: '📝', label: '审稿工作台' },
   { to: '/read', ico: '📖', label: '阅读' },
   { to: '/dashboard', ico: '📊', label: '数据看板' },
@@ -57,6 +58,7 @@ onMounted(() => {
         <h2>{{ pageTitle }}</h2>
         <span class="spacer"></span>
         <span v-if="activeBook?.active" class="badge-run">● 生成中</span>
+        <span v-else-if="activeBook?.finished" class="badge-done">✅ 已完结</span>
         <select class="book-select" :value="novelId" @change="onSwitch">
           <option v-for="b in books" :key="b.novel_id" :value="b.novel_id">
             {{ b.title }}（{{ b.novel_id }}）

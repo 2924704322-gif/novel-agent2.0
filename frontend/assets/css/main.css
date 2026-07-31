@@ -101,6 +101,10 @@ body {
   font-size: 11px; color: var(--red); background: var(--red-soft);
   padding: 4px 10px; border-radius: 20px; font-weight: 600;
 }
+.badge-done {
+  font-size: 11px; color: var(--accent); background: var(--accent-soft);
+  padding: 4px 10px; border-radius: 20px; font-weight: 600;
+}
 
 .content { padding: 28px; flex: 1; max-width: 1280px; width: 100%; }
 
@@ -166,6 +170,19 @@ h3.sec { font-size: 15px; font-weight: 700; margin-bottom: 16px; display: flex; 
   box-shadow: 0 6px 18px rgba(108, 92, 231, .22);
 }
 .book-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.book-del {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  width: 30px; height: 30px; border-radius: 9px; border: none; cursor: pointer;
+  background: rgba(255, 255, 255, .88); font-size: 14px; line-height: 1;
+  opacity: 0; transition: .16s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+.book-card:hover .book-del { opacity: 1; }
+.book-del:hover { background: var(--red-soft); }
+.book-del-confirm {
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+  background: var(--red-soft); border: 1px solid rgba(225, 29, 72, .25);
+  color: var(--red); cursor: default;
+}
 .progress { height: 7px; background: var(--bg-soft); border-radius: 6px; overflow: hidden; margin-top: 10px; }
 .progress > i { display: block; height: 100%; background: var(--grad); border-radius: 6px; }
 

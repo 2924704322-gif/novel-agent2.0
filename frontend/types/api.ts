@@ -8,7 +8,74 @@ export interface Book {
   chapters: number
   approved: number
   active: boolean
+  finished: boolean
+  interactive: boolean
   is_default: boolean
+}
+
+// ---------- 设定 Demo（创作向导先审后入库） ----------
+export interface DemoWorldviewDoc {
+  filename: string
+  title: string
+  content: string
+}
+
+export interface DemoCharacter {
+  name: string
+  role: string
+  appearance: string
+  personality: string
+  background: string
+  level: string
+  location: string
+  items: string[]
+  relations: Record<string, string>
+}
+
+export interface DemoPayload {
+  book_title: string
+  synopsis: string
+  overview: string
+  theme: string
+  worldview: DemoWorldviewDoc[]
+  characters: DemoCharacter[]
+}
+
+export interface DemoSnapshot {
+  status: 'idle' | 'running' | 'done' | 'confirmed' | 'error'
+  error: string | null
+  demo: DemoPayload | null
+}
+
+// ---------- 自定义创作 Skill（全局，跨书复用） ----------
+export interface CustomSkill {
+  skill_id: string
+  title: string
+  content: string
+}
+
+// ---------- Agent 模型接入配置（configs/models.yaml，全局） ----------
+export interface ModelProvider {
+  name: string
+  type: string                    // openai_compat / anthropic
+  base_url: string
+  api_key: string                 // ${ENV_VAR} 占位符 / none / 掩码后明文
+  key_env_set: boolean | null     // 占位符对应环境变量是否已配置（非占位符为 null）
+}
+
+export interface ModelRole {
+  role: string                    // architect / writer / editor
+  provider: string
+  model: string
+  temperature: number
+  max_tokens: number | null
+  fallback: { provider: string; model: string } | null
+}
+
+export interface ModelConfigView {
+  providers: ModelProvider[]
+  roles: ModelRole[]
+  path: string
 }
 
 // ---------- 章节 ----------
@@ -151,4 +218,39 @@ export interface ForeshadowItem {
 export interface SummaryItem {
   chapter: number
   excerpt: string
+}
+
+// ---------- 互动创作模式（剧情卡选择） ----------
+export interface PlotCard {
+  card_id: string               // c1/c2/c3
+  title: string
+  tag: string                   // 主线推进/冲突爆发/伏笔支线 等
+  outline: string
+  hook: string
+  characters: string[]
+}
+
+export interface InteractiveDraft {
+  draft_text: string
+  attempt: number
+  review: Review | null
+  model?: string | null
+  title?: string
+}
+
+export interface InteractiveState {
+  novel_id: string
+  status:
+    | 'idle'
+    | 'generating_cards'
+    | 'awaiting_choice'
+    | 'writing'
+    | 'awaiting_review'
+    | 'committing'
+    | 'error'
+  chapter: number
+  cards: PlotCard[]
+  draft: InteractiveDraft | null
+  approved_count: number
+  error: string | null
 }

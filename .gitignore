@@ -14,6 +14,16 @@ data/runtime/
 *.sqlite3
 .chroma/
 
+# 用户创作数据（小说 MD 事实源与自定义 Skill，不随仓库分发；
+# 历史由每本小说目录内独立 Git 仓库承担）
+data/novels/
+data/custom_skills/
+
+# 测试产物（E2E 截图与历史验证截图）
+e2e-shots/
+docs/_*.png
+docs/step*.png
+
 # IDE
 .idea/
 .vscode/

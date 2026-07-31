@@ -34,6 +34,17 @@ export function switchBook(id: string) {
   if (import.meta.client) localStorage.setItem('novelId', id)
 }
 
+/** 删除一本书；若删的是当前选中书则重置选择并按默认规则重选 */
+export async function deleteBook(id: string): Promise<void> {
+  await $fetch(`/api/backend/books/${id}`, { method: 'DELETE' })
+  const novelId = useNovelId()
+  if (novelId.value === id) {
+    novelId.value = ''
+    if (import.meta.client) localStorage.removeItem('novelId')
+  }
+  await refreshBooks()
+}
+
 /** 调用 FastAPI（经 Nitro 代理），自动携带 ?novel=当前书 */
 export function backendApi<T>(path: string, opts: Record<string, any> = {}): Promise<T> {
   const novelId = useNovelId()

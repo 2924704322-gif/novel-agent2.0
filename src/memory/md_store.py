@@ -171,18 +171,33 @@ class MdStore:
     # ---------- Git 自动提交 ----------
 
     def _ensure_repo(self) -> Repo:
-        """小说目录独立 Git 仓库；若位于外层仓库内则复用外层。"""
+        """小说目录独立 Git 仓库；若位于外层仓库内且未被忽略则复用外层。
+
+        外层仓库 .gitignore 排除 data/novels/ 时（用户创作数据不随仓库分发），
+        在小说目录内初始化独立仓库，保证自动提交/历史能力不受影响。
+        """
         try:
             repo = Repo(self.root, search_parent_directories=True)
-            return repo
         except InvalidGitRepositoryError:
             logger.info("初始化小说数据 Git 仓库: %s", self.root)
             return Repo.init(self.root)
+        if Path(repo.working_tree_dir).resolve() != self.root.resolve():
+            try:
+                if repo.ignored(str(self.root)):
+                    logger.info("外层仓库已忽略 %s，初始化独立 Git 仓库", self.root)
+                    return Repo.init(self.root)
+            except Exception:  # noqa: BLE001 - ignored 探测失败时保守复用外层
+                pass
+        return repo
 
     def _commit(self, message: str) -> None:
         try:
             repo = self._repo
-            repo.git.add(str(self.root))
+            # 按仓库根解析待 add 路径：独立仓库时为 "."，复用外层仓库时为小说子目录
+            rel = self.root.resolve().relative_to(
+                Path(repo.working_tree_dir).resolve()
+            )
+            repo.git.add(str(rel))
             if repo.is_dirty(index=True, working_tree=False, untracked_files=True):
                 repo.index.commit(f"[novel] {message}")
         except Exception as e:

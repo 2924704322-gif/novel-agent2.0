@@ -127,6 +127,23 @@ def main() -> None:
         check(r.status_code == 200 and r.json()["chapter"] == 1,
               "章节详情缺省参数兼容")
 
+        # 6) 删书（v2.0 书架删除功能）
+        r = client.delete("/api/books/../evil")
+        check(r.status_code in (400, 404), "路径穿越 ID 删书被拒")
+        r = client.delete("/api/books/_shelf_test_none")
+        check(r.status_code == 404, "删除不存在的书返回 404")
+        r = client.delete(f"/api/books/{BOOK_A}")
+        check(r.status_code == 409, "默认书禁删返回 409")
+        hub.get_or_create(BOOK_NEW)._started = True
+        r = client.delete(f"/api/books/{BOOK_NEW}")
+        check(r.status_code == 409, "生成中的书禁删返回 409")
+        hub.get_or_create(BOOK_NEW)._started = False
+        r = client.delete(f"/api/books/{BOOK_B}")
+        check(r.status_code == 200 and r.json()["ok"], "删书返回 ok")
+        check(not (get_settings().novels_dir / BOOK_B).exists(), "删书后目录已清除")
+        books3 = {x["novel_id"] for x in client.get("/api/books").json()["books"]}
+        check(BOOK_B not in books3, "删书后从书架列表消失")
+
         print(f"bookshelf-tests-ok | {passed} assertions passed")
     finally:
         _cleanup()

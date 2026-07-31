@@ -67,6 +67,36 @@ class OutlineOutput(BaseModel):
     foreshadowing: list[ForeshadowItem] = Field(description="5-10 条贯穿性伏笔")
 
 
+class DemoOutput(BaseModel):
+    """创作向导设定 Demo（人工审核通过后才写入资料库 settings/）。"""
+
+    book_title: str = Field(description="书名")
+    synopsis: str = Field(description="故事梗概 300-500 字")
+    overview: str = Field(description="整体概要 400-600 字：开端/发展/高潮/结局")
+    theme: str = Field(description="核心主题一句话")
+    worldview: list[WorldviewDoc] = Field(description="2-4 份世界观文档")
+    characters: list[CharacterProfile] = Field(
+        description="贯穿全文的主要人物（不含临时炮灰角色）"
+    )
+
+
+# ---------- Plotter（互动创作模式：每章剧情卡三选一 + 用户自定义卡） ----------
+
+class PlotCard(BaseModel):
+    """单张剧情卡：本章可选的剧情走向（等价一份 ChapterPlan.outline）。"""
+
+    card_id: str = Field(description="卡片编号：c1/c2/c3")
+    title: str = Field(description="卡片标题（≤15 字，本章章名候选）")
+    tag: str = Field(description="类型标签：主线推进/冲突爆发/伏笔支线 等")
+    outline: str = Field(description="本章剧情走向 100-200 字：核心事件/冲突/结尾钩子")
+    hook: str = Field(description="结尾钩子一句话")
+    characters: list[str] = Field(description="本章出场角色名")
+
+
+class PlotCardsOutput(BaseModel):
+    cards: list[PlotCard] = Field(description="恰好 3 张方向互斥的剧情卡")
+
+
 # ---------- Editor ----------
 
 class ReviewIssue(BaseModel):

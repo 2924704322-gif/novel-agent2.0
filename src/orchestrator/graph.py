@@ -40,6 +40,26 @@ MAX_PARTIAL_RETRIES = 2
 MAX_FULL_RETRIES = 2
 
 
+def _load_outline_md(store: MdStore) -> Optional[dict]:
+    """从 settings/outline.md 的 frontmatter 恢复大纲（MD 唯一事实源）；无有效大纲返回 None。
+
+    与 parallel_runner.load_outline 语义一致：使人工在资料库页编辑保存的大纲
+    成为串行图后续正文生成的依据。
+    """
+    rel = "settings/outline.md"
+    if not store.exists(rel):
+        return None
+    meta = store.read(rel).metadata
+    volumes = meta.get("volumes") or []
+    if not volumes:
+        return None
+    return {
+        "book_title": meta.get("title", ""),
+        "theme": meta.get("theme", ""),
+        "volumes": volumes,
+    }
+
+
 @dataclass
 class Pipeline:
     """节点共享的运行时依赖。"""
@@ -65,6 +85,15 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
 
     def architect_node(state: NovelState) -> dict:
         feedback = state.get("outline_feedback", "")
+        # 无打回意见时优先复用既有 outline.md（含人工在资料库页编辑保存的版本），
+        # 与并行模式 ensure_outline 语义一致，避免覆盖用户改稿。
+        if not feedback:
+            existing = _load_outline_md(pipe.store)
+            if existing is not None:
+                logger.info("检测到既有大纲《%s》，复用（跳过 Architect 重新生成）",
+                            existing.get("book_title", ""))
+                pipe.memory.rebuild_index()
+                return {"outline": existing, "outline_feedback": ""}
         brief = state["brief"]
         if feedback:
             brief = f"{brief}\n\n【人工审阅打回意见，必须落实】\n{feedback}"
@@ -97,6 +126,14 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
 
     def assemble_context_node(state: NovelState) -> dict:
         chapter = state["current_chapter"]
+        # MD 唯一事实源：优先采用最新 outline.md（人工可能在资料库页编辑过大纲），
+        # 使后续正文以修改后的大纲生成；缺失则沿用图状态中的大纲。
+        outline_update: dict = {}
+        latest = _load_outline_md(pipe.store)
+        if latest is not None:
+            merged = {**state.get("outline", {}), **latest}
+            state = {**state, "outline": merged}
+            outline_update = {"outline": merged}
         plan = plan_for_chapter(state, chapter)
         if plan is None:
             raise RuntimeError(f"大纲中不存在第 {chapter} 章的计划")
@@ -129,6 +166,7 @@ def build_graph(pipe: Pipeline, checkpoint_db: Path):
             "revision_notes": None,
             "first_review_passed": None,
             "draft_text": "",
+            **outline_update,
         }
 
     def writer_node(state: NovelState) -> dict:

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
 from src.agents.prompt_loader import render_prompt
 from src.agents.schemas import (
+    CharacterProfile,
     CharactersOutput,
+    DemoOutput,
     OutlineOutput,
+    WorldviewDoc,
     WorldviewOutput,
 )
 from src.llm.base import ChatMessage
@@ -18,6 +23,17 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 ROLE = "architect"
+
+# 设定 Demo 确认后的落盘标记文件（存在即视为世界观/角色已人工确认）
+DEMO_OVERVIEW_REL = "settings/story-overview.md"
+
+_SECTION_RE = r"##\s*{title}\s*\n(.*?)(?=\n##\s|\Z)"
+
+
+def _section_of(content: str, title: str) -> str:
+    """从角色档案 MD 正文提取 `## <title>` 小节文本（回读已确认设定用）。"""
+    m = re.search(_SECTION_RE.format(title=re.escape(title)), content, re.S)
+    return m.group(1).strip() if m else ""
 
 
 def maybe_generate_style(pipe, brief: str, outline: dict) -> None:
@@ -43,11 +59,92 @@ class Architect:
         self._store = store
 
     def generate_settings(self, brief: str, total_chapters: int) -> OutlineOutput:
-        """完整生成流程，返回大纲（供图状态使用）。"""
+        """完整生成流程，返回大纲（供图状态使用）。
+
+        若资料库中存在已确认的设定 Demo（story-overview.md 标记），
+        则沿用其世界观/角色，不再推翻重来，只生成大纲+伏笔。
+        """
+        confirmed = self._load_confirmed_settings()
+        if confirmed is not None:
+            worldview, characters = confirmed
+            logger.info("Architect: 检测到已确认的设定 Demo，沿用世界观/角色，仅生成大纲")
+            return self._generate_outline(brief, worldview, characters, total_chapters)
         worldview = self._generate_worldview(brief)
         characters = self._generate_characters(brief, worldview)
         outline = self._generate_outline(brief, worldview, characters, total_chapters)
         return outline
+
+    # ---------- 设定 Demo（创作向导先审后入库） ----------
+
+    def generate_demo(
+        self, brief: str, total_chapters: int, feedback: str = ""
+    ) -> DemoOutput:
+        """生成设定 Demo（梗概/概要/世界观/主题/主要人物），不落盘，供人工审核。"""
+        logger.info("Architect: 生成设定 Demo ...")
+        prompt = render_prompt(
+            "architect_demo",
+            brief=brief,
+            total_chapters=total_chapters,
+            feedback=feedback or "（无）",
+        )
+        return chat_structured(
+            self._registry, ROLE, [ChatMessage("user", prompt)], DemoOutput
+        )
+
+    def save_demo(self, demo: DemoOutput) -> None:
+        """人工确认后将 Demo 写入资料库 settings/（与三步生成落盘格式一致）。"""
+        lines = [
+            f"# {demo.book_title}\n",
+            f"## 核心主题\n{demo.theme}\n",
+            f"## 故事梗概\n{demo.synopsis}\n",
+            f"## 整体概要\n{demo.overview}\n",
+        ]
+        self._store.write(
+            DEMO_OVERVIEW_REL,
+            "\n".join(lines),
+            metadata={
+                "title": demo.book_title,
+                "theme": demo.theme,
+                "demo_confirmed": True,
+            },
+            commit_message="设定 Demo 确认：故事梗概/整体概要/核心主题",
+        )
+        logger.info("  已落盘 %s", DEMO_OVERVIEW_REL)
+        self._save_worldview_docs(demo.worldview)
+        self._save_character_profiles(demo.characters)
+
+    def _load_confirmed_settings(
+        self,
+    ) -> "tuple[WorldviewOutput, CharactersOutput] | None":
+        """从资料库回读已确认的世界观/角色；无确认标记返回 None。"""
+        if not self._store.exists(DEMO_OVERVIEW_REL):
+            return None
+        docs: list[WorldviewDoc] = []
+        chars: list[CharacterProfile] = []
+        for doc in self._store.iter_documents():
+            if doc.doc_id.startswith("settings/worldview"):
+                stem = doc.doc_id.rsplit("/", 1)[-1].removesuffix(".md")
+                docs.append(WorldviewDoc(
+                    filename=stem,
+                    title=doc.metadata.get("title", stem),
+                    content=doc.content,
+                ))
+            elif doc.doc_id.startswith("settings/characters"):
+                meta = doc.metadata
+                chars.append(CharacterProfile(
+                    name=meta.get("title", ""),
+                    role=meta.get("role", ""),
+                    appearance=_section_of(doc.content, "外貌"),
+                    personality=_section_of(doc.content, "性格"),
+                    background=_section_of(doc.content, "背景"),
+                    level=meta.get("level") or "",
+                    location=meta.get("location") or "",
+                    items=meta.get("items") or [],
+                    relations=meta.get("relations") or {},
+                ))
+        if not docs or not chars:
+            return None
+        return WorldviewOutput(docs=docs), CharactersOutput(characters=chars)
 
     # ---------- 世界观 ----------
 
@@ -57,7 +154,11 @@ class Architect:
         out = chat_structured(
             self._registry, ROLE, [ChatMessage("user", prompt)], WorldviewOutput
         )
-        for doc in out.docs:
+        self._save_worldview_docs(out.docs)
+        return out
+
+    def _save_worldview_docs(self, docs: list[WorldviewDoc]) -> None:
+        for doc in docs:
             rel = f"settings/worldview/{slugify(doc.filename)}.md"
             self._store.write(
                 rel,
@@ -66,7 +167,6 @@ class Architect:
                 commit_message=f"Architect 世界观: {doc.title}",
             )
             logger.info("  已落盘 %s", rel)
-        return out
 
     # ---------- 角色 ----------
 
@@ -82,7 +182,11 @@ class Architect:
         out = chat_structured(
             self._registry, ROLE, [ChatMessage("user", prompt)], CharactersOutput
         )
-        for c in out.characters:
+        self._save_character_profiles(out.characters)
+        return out
+
+    def _save_character_profiles(self, characters: list[CharacterProfile]) -> None:
+        for c in characters:
             rel = f"settings/characters/{slugify(c.name)}.md"
             content = (
                 f"# {c.name}\n\n"
@@ -106,7 +210,6 @@ class Architect:
                 commit_message=f"Architect 角色建档: {c.name}",
             )
             logger.info("  已落盘 %s", rel)
-        return out
 
     # ---------- 大纲 + 伏笔 ----------
 

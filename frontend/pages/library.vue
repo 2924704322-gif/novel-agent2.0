@@ -13,6 +13,7 @@ interface OutlineStruct {
     volume: number | null
     title: string
     arc: string
+    depends_on?: number[]
     chapters: { chapter: number | null; title: string; outline: string; characters: string[] }[]
   }[]
 }
@@ -49,6 +50,58 @@ function genPortrait(name: string) {
   show(`「${name}」立绘生成依赖后端 image_gen skill 接口（设计方案第六节），接入后开放`)
 }
 
+// ---------- 大纲编辑（保存到资料库 outline.md，后续正文生成以此为准）----------
+const editing = ref(false)
+const savingOutline = ref(false)
+const draft = ref<OutlineStruct | null>(null)
+
+function charsToText(arr: string[]): string {
+  return (arr || []).join('、')
+}
+function textToChars(text: string): string[] {
+  return String(text || '').split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean)
+}
+
+function startEdit() {
+  if (!outline.value) return
+  draft.value = JSON.parse(JSON.stringify(outline.value))   // 深拷贝，取消编辑不影响展示态
+  editing.value = true
+}
+function cancelEdit() {
+  editing.value = false
+  draft.value = null
+}
+
+async function saveOutline() {
+  if (!draft.value) return
+  const volumes = (draft.value.volumes || []).map(v => ({
+    volume: v.volume,
+    title: v.title,
+    depends_on: v.depends_on || [],
+    chapters: (v.chapters || []).map(c => ({
+      chapter: c.chapter,
+      title: c.title,
+      outline: c.outline,
+      characters: Array.isArray(c.characters) ? c.characters : textToChars(c.characters as any),
+    })),
+  }))
+  savingOutline.value = true
+  try {
+    const res = await backendApi<{ ok: boolean; chapters: number }>('/outline', {
+      method: 'PUT',
+      body: { book_title: draft.value.title || '', theme: draft.value.theme || '', volumes },
+    })
+    show(`大纲已保存到资料库（共 ${res.chapters} 章），后续正文将以此为准生成`)
+    editing.value = false
+    draft.value = null
+    await load()
+  } catch (e) {
+    show(errMsg(e))
+  } finally {
+    savingOutline.value = false
+  }
+}
+
 onMounted(load)
 watch(novelId, load)
 </script>
@@ -64,27 +117,80 @@ watch(novelId, load)
 
     <!-- 大纲 -->
     <div v-if="libTab === 'outline'">
-      <template v-if="outline?.volumes?.length">
-        <div class="card" style="margin-bottom:16px">
-          <h3 class="sec">📖 《{{ outline.title }}》</h3>
-          <p class="small muted">{{ outline.theme }}</p>
-        </div>
-        <div v-for="v in outline.volumes" :key="v.volume ?? v.title" class="card" style="margin-bottom:16px">
-          <h3 class="sec">📘 第 {{ v.volume }} 卷 · {{ v.title }}</h3>
-          <p v-if="v.arc" class="small muted" style="margin:-10px 0 16px">{{ v.arc }}</p>
-          <div v-for="c in v.chapters" :key="c.chapter ?? c.title" class="outline-row">
-            <span class="outline-no">{{ c.chapter }}</span>
-            <div>
-              <b>{{ c.title }}</b>
-              <div class="small muted">{{ c.outline }}</div>
-              <div v-if="c.characters?.length" style="margin-top:4px">
-                <span v-for="n in c.characters" :key="n" class="tag" style="margin-right:5px">{{ n }}</span>
+      <!-- 工具条：查看态可进入编辑；编辑态可保存/取消 -->
+      <div v-if="outline?.volumes?.length" style="display:flex;gap:8px;margin-bottom:12px">
+        <button v-if="!editing" class="btn btn-sm btn-ghost" @click="startEdit">✏️ 编辑大纲</button>
+        <template v-else>
+          <button class="btn btn-sm btn-primary" :disabled="savingOutline" @click="saveOutline">💾 保存到资料库</button>
+          <button class="btn btn-sm btn-ghost" :disabled="savingOutline" @click="cancelEdit">取消</button>
+          <span class="small muted" style="align-self:center">保存后，后续正文生成将以修改后的大纲为准</span>
+        </template>
+      </div>
+
+      <!-- 查看态 -->
+      <template v-if="!editing">
+        <template v-if="outline?.volumes?.length">
+          <div class="card" style="margin-bottom:16px">
+            <h3 class="sec">📖 《{{ outline.title }}》</h3>
+            <p class="small muted">{{ outline.theme }}</p>
+          </div>
+          <div v-for="v in outline.volumes" :key="v.volume ?? v.title" class="card" style="margin-bottom:16px">
+            <h3 class="sec">📘 第 {{ v.volume }} 卷 · {{ v.title }}</h3>
+            <p v-if="v.arc" class="small muted" style="margin:-10px 0 16px">{{ v.arc }}</p>
+            <div v-for="c in v.chapters" :key="c.chapter ?? c.title" class="outline-row">
+              <span class="outline-no">{{ c.chapter }}</span>
+              <div>
+                <b>{{ c.title }}</b>
+                <div class="small muted">{{ c.outline }}</div>
+                <div v-if="c.characters?.length" style="margin-top:4px">
+                  <span v-for="n in c.characters" :key="n" class="tag" style="margin-right:5px">{{ n }}</span>
+                </div>
               </div>
+            </div>
+          </div>
+        </template>
+        <div v-else class="card empty">本书还没有大纲（发起生成后由 Architect 产出）</div>
+      </template>
+
+      <!-- 编辑态 -->
+      <template v-else-if="draft">
+        <div class="card" style="margin-bottom:16px">
+          <div class="field">
+            <label>书名</label>
+            <input v-model="draft.title" type="text" placeholder="书名" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>主题</label>
+            <input v-model="draft.theme" type="text" placeholder="全书主题一句话" />
+          </div>
+        </div>
+        <div v-for="v in draft.volumes" :key="v.volume ?? v.title" class="card" style="margin-bottom:16px">
+          <div class="field">
+            <label>第 {{ v.volume }} 卷 · 卷标题</label>
+            <input v-model="v.title" type="text" placeholder="卷标题" />
+          </div>
+          <div v-for="c in v.chapters" :key="c.chapter ?? c.title" class="edit-chapter">
+            <div class="small muted" style="margin-bottom:6px">第 {{ c.chapter }} 章</div>
+            <div class="field">
+              <label>章标题</label>
+              <input v-model="c.title" type="text" placeholder="章标题" />
+            </div>
+            <div class="field">
+              <label>本章大纲</label>
+              <textarea v-model="c.outline" rows="3" placeholder="本章核心事件 / 冲突 / 结尾钩子"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>出场角色（顿号或逗号分隔）</label>
+              <input
+                :value="charsToText(c.characters)"
+                type="text"
+                placeholder="如：林墨、苏晚晴"
+                @input="c.characters = textToChars(($event.target as HTMLInputElement).value)"
+              />
             </div>
           </div>
         </div>
       </template>
-      <div v-else class="card empty">本书还没有大纲（发起生成后由 Architect 产出）</div>
     </div>
 
     <!-- 角色档案 -->
