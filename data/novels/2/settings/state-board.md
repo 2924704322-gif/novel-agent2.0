@@ -12,6 +12,12 @@ items:
 - chapter: 2
   entity: 林默
   fact: 确认微型摄像头未被发现，并查看偷拍照片
+- chapter: 3
+  entity: 林晓
+  fact: 取消婚礼，恢复单身
+- chapter: 3
+  entity: 林默
+  fact: 销毁了偷拍林晓的照片，停止偷拍行为
 ---
 
 # 实体状态板
