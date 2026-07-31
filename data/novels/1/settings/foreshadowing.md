@@ -34,7 +34,8 @@ items:
   id: f006
   planted_ch: 3
   resolve_ch: 3
-  status: open
+  resolved_ch: 3
+  status: resolved
 - desc: 小灯偷钱买项链，钱不够，计划攒钱购买，项链可能成为关键物品。
   id: f007
   planted_ch: 1
@@ -45,7 +46,8 @@ items:
   id: f008
   planted_ch: 1
   resolve_ch: 3
-  status: open
+  resolved_ch: 3
+  status: resolved
 ---
 
 # 伏笔表
