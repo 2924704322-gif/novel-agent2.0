@@ -1,18 +1,12 @@
 {
- "settings/story-overview.md": "44d4f6b2dfe4a417322e483032768a499c86cea1ef62f0a16f8120c4c9f6d61e",
- "settings/worldview/social-environment.md": "fef23205f7db84732dddef32ac26a43b5f9b48fdca984537afa033f234583d0b",
- "settings/worldview/power-system.md": "a4c26e70d501fad8536b09e6a248dd2d756724e4c11797d91103511d208c5fbc",
- "settings/worldview/geography-and-locations.md": "7820e0af140f1a12cd984eeca66045d5de0cc604096ad145d141a5e1e55e351e",
- "settings/characters/小灯.md": "7b616983993bfed8551eae1aae444ea7c98b1242751dc738a2cf41334283eb7f",
- "settings/characters/姐姐.md": "92cea79c20173a4a96d23f82105b81d0e591aeb5e167b38f685687c326ef2221",
- "settings/characters/妈妈.md": "d44c2f02fb5609ad8cf70d089273260acb6eb46c5bdd46293a0c0e480ce5f639",
+ "settings/story-overview.md": "2ece84345de4ee260077e7036b13d25eb30cfc9492ea314e136c99ab48e501d1",
+ "settings/worldview/family-structure.md": "314e27f62053470ed60aebe7034d919687a82dbf82b21d09c68a80036fb97bdc",
+ "settings/worldview/social-context.md": "2138ea3941acc7b209af711e9833b906e6882be07976a0e9d379825bc5172b02",
+ "settings/worldview/power-system.md": "c32dbeee58f471119860050b92d525a38bdbbeb26d8b5a68d7b903eb1c410984",
+ "settings/worldview/economic-system.md": "310819565cbd8462e0b3e9e9d561193a152390d4db80f3fd9f39134c562ae6d3",
+ "settings/characters/小灯.md": "76db5d1142ba1763dab5a07ee82e1dfdaa4619869493d9da0f3146123b568e16",
+ "settings/characters/小夏.md": "fdc273355e6fe3969cb020d4acb01fdd4d25d32dcbb83c7eae11c30e3e6d1de9",
+ "settings/characters/妈妈.md": "f26226dd0683ba7ec92456fd05c88579e6c3b2212ec911866d1004ab15c9744e",
  "settings/custom-skills.md": "e87bd01b5a4239b321394fa1b27815196ed4ccbc3485e29b8db1bfe24ec83828",
- "settings/outline.md": "f72fb1f66b185c3a5a0b20b528dffac120dcca26758b525e466975bc639a97e0",
- "settings/foreshadowing.md": "95e785f2075d0f67f7e6732872bb2845837ee89dc4e6b998635ea7b2d8588b9e",
- "settings/style.md": "3ba07b097d34adf087257d623d092560f8bb6702dcf0705f3fecdc915c63a3d4",
- "chapters/vol-01/ch-001.md": "91d1a6d6505c6706613ae473033b32cd58ff19f115aebc59e224100781dc3759",
- "reviews/ch-001.review.md": "021f78f9ae836b78eb216c0be8cccd7df347e5351c8f7dea92a6f28879d0691b",
- "summaries/ch-001.summary.md": "e6dd96ed0cf45c0ddd36515f1b0ad43e2dd313a94fddbcd36a2c4ccd653139ba",
- "chapters/vol-01/ch-002.md": "91ee9e7e24070596d1eae461126488fe0d9cab835cb087374f1965bc2bc0471a",
- "reviews/ch-002.review.md": "aed75bfe547ac35d5497fabb1e9648261292628ed071e4014951570f5958f139"
+ "settings/outline.md": "1dd0b2abe50e10845935128850e8bb0c025a7fbb422f4355d2f2bd8892ad8a42"
 }
